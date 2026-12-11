@@ -96,7 +96,7 @@ levels_dir = ROOT / "backend" / "app" / "game" / "levels"
 for p in sorted(levels_dir.glob("*.json")):
     check_night(json.loads(p.read_text()), f"content {p.name}")
 
-for name in ["montecarlo.json", "rl.json", "scorecard.json", "models/model_card.json"]:
+for name in ["montecarlo.json", "rl.json", "scorecard.json", "anomalies.json", "assumptions.json", "models/model_card.json"]:
     p = OUT / name
     if p.exists():
         check_doc(name.split("/")[-1], json.loads(p.read_text()))

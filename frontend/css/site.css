@@ -1,0 +1,155 @@
+/* GreenCampus · Night Warden: shared design system ("chalkboard school")
+   Everything after the story is drawn on a slate-green classroom board.
+   Type: Cabin Sketch (chalk lettering, display) · Hanken Grotesk (body) · Azeret Mono (numbers). ₹ comes from Mukta. All local. */
+
+@font-face{font-family:"Cabin Sketch";font-weight:400;font-display:swap;src:url(../fonts/cabin-sketch-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Cabin Sketch";font-weight:700;font-display:swap;src:url(../fonts/cabin-sketch-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-weight:400;font-display:swap;src:url(../fonts/hanken-grotesk-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Hanken Grotesk";font-weight:500;font-display:swap;src:url(../fonts/hanken-grotesk-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Hanken Grotesk";font-weight:700;font-display:swap;src:url(../fonts/hanken-grotesk-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Hanken Grotesk";font-weight:400;font-display:swap;src:url(../fonts/hanken-grotesk-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Hanken Grotesk";font-weight:500;font-display:swap;src:url(../fonts/hanken-grotesk-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Hanken Grotesk";font-weight:700;font-display:swap;src:url(../fonts/hanken-grotesk-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20B8,U+20BA-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Rupee";font-weight:400;font-display:swap;src:url(../fonts/mukta-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+20B9}
+@font-face{font-family:"Rupee";font-weight:500;font-display:swap;src:url(../fonts/mukta-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+20B9}
+@font-face{font-family:"Rupee";font-weight:700;font-display:swap;src:url(../fonts/mukta-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+20B9}
+@font-face{font-family:"Azeret Mono";font-weight:400;font-display:swap;src:url(../fonts/azeret-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Azeret Mono";font-weight:600;font-display:swap;src:url(../fonts/azeret-mono-latin-600-normal.woff2) format("woff2")}
+
+:root{
+  color-scheme:dark;
+  --board:#1E2B26;      /* slate-green board, the page */
+  --board-2:#243530;    /* a cleaner patch of board (panels) */
+  --board-3:#2B3E37;    /* raised */
+  --frame:#5B3A24;      /* wooden frame */
+  --chalk:#F2EEE3;      /* chalk white: primary text */
+  --chalk-2:#C9CFC4;    /* faded chalk: secondary */
+  --chalk-3:#8FA197;    /* rubbed-out chalk: tertiary */
+  --line:rgba(242,238,227,.16);
+  --yellow:#F4D35E;     /* chalk yellow: the accent (actions, highlights) */
+  --pink:#F28FAD;       /* chalk pink: money lost */
+  --blue:#8FD3E8;       /* chalk blue: data, measured */
+  --mint:#9BE3B5;       /* saved */
+  --ink:#16201C;        /* dark text on chalk-yellow */
+  /* chart marks, CVD-validated on --board: do nothing / rule-based / AI */
+  --s-base:#DB6C8E; --s-rule:#B88F22; --s-ai:#3AA3C2;
+  --f-display:"Cabin Sketch","Rupee",ui-rounded,system-ui,sans-serif;
+  --f-body:"Hanken Grotesk","Rupee",system-ui,sans-serif;
+  --f-mono:"Azeret Mono","Rupee",ui-monospace,monospace;
+  --r:6px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --nav-h:64px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-stopped{overflow:clip}
+body{margin:0;background:var(--board);color:var(--chalk);font:400 17px/1.6 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3,h4{font-family:var(--f-display);font-weight:700;line-height:1.02;margin:0;letter-spacing:.005em}
+p{margin:0 0 1em}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2.5px dashed var(--yellow);outline-offset:4px;border-radius:4px}
+.mono{font-family:var(--f-mono);font-feature-settings:"tnum"}
+.wrap{width:min(1220px,100% - 48px);margin-inline:auto}
+.lede{font-size:clamp(17px,1.4vw,19px);color:var(--chalk-2);max-width:62ch}
+.skip{position:fixed;left:12px;top:-60px;z-index:200;background:var(--yellow);color:var(--ink);padding:10px 14px;border-radius:6px;font-weight:700;text-decoration:none}
+.skip:focus{top:12px}
+.hand{font-family:var(--f-display);font-weight:400}
+.y{color:var(--yellow)} .p{color:var(--pink)} .b{color:var(--blue)} .m{color:var(--mint)}
+
+/* animated board background (js/board.js draws into this) */
+#board-bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block}
+
+/* chalk underline / scribble used for emphasis and active nav */
+.scribble{position:relative;white-space:nowrap}
+.scribble::after{content:"";position:absolute;left:-3%;right:-3%;bottom:-.12em;height:.32em;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M2 9 C 40 3, 80 12, 120 6 S 180 4, 198 8' fill='none' stroke='%23F4D35E' stroke-width='3.4' stroke-linecap='round' opacity='.9'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+
+/* ---------- nav ---------- */
+.nav{position:fixed;inset:0 0 auto 0;height:var(--nav-h);z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,3vw,36px);transition:background .5s var(--ease),transform .5s var(--ease)}
+.nav.solid{background:rgba(30,43,38,.9);backdrop-filter:blur(6px);box-shadow:0 2px 0 rgba(0,0,0,.25),0 3px 0 var(--frame)}
+.nav.hide{transform:translateY(-110%)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 24px/1 var(--f-display)}
+.brand svg{width:30px;height:30px}
+.brand small{display:block;font:500 10px/1 var(--f-mono);letter-spacing:.14em;color:var(--chalk-3);text-transform:uppercase;margin-top:4px}
+.nav ul{list-style:none;display:flex;gap:6px;margin:0;padding:0}
+.nav a.link{display:block;padding:8px 14px;text-decoration:none;font:700 20px/1 var(--f-display);color:var(--chalk-2);transition:color .3s}
+.nav a.link:hover{color:var(--chalk)}
+.nav a.link[aria-current="page"]{color:var(--yellow)}
+.nav a.link[aria-current="page"] span{position:relative}
+.nav a.link[aria-current="page"] span::after{content:"";position:absolute;left:-4%;right:-4%;bottom:-6px;height:7px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M2 9 C 40 3, 80 12, 120 6 S 180 4, 198 8' fill='none' stroke='%23F4D35E' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.nav .menu-btn{display:none;background:none;border:1.5px dashed var(--line);border-radius:6px;padding:8px 12px;font-family:var(--f-display);font-size:18px}
+@media (max-width:760px){
+  .nav ul{position:fixed;top:var(--nav-h);right:12px;flex-direction:column;background:var(--board-2);border:1.5px solid var(--line);border-radius:var(--r);padding:8px;display:none}
+  .nav ul.open{display:flex}
+  .nav .menu-btn{display:block}
+}
+
+/* ---------- buttons: a stick of chalk ---------- */
+.btn{position:relative;display:inline-flex;align-items:center;gap:10px;padding:12px 22px;font:700 20px/1 var(--f-display);text-decoration:none;border:0;cursor:pointer;background:transparent;transition:transform .35s var(--ease)}
+.btn svg{width:18px;height:18px}
+.btn-chalk{color:var(--ink);isolation:isolate}
+.btn-chalk::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--yellow);border-radius:4px 9px 5px 8px;filter:url(#chalk-edge);box-shadow:0 0 0 0 rgba(244,211,94,.4)}
+.btn-chalk:hover{transform:translateY(-2px) rotate(-.6deg)}
+.btn-line{color:var(--chalk)}
+.btn-line::before{content:"";position:absolute;inset:0;border:2px solid rgba(242,238,227,.7);border-radius:5px 8px 4px 9px;filter:url(#chalk-edge)}
+.btn-line:hover{color:var(--yellow);transform:translateY(-2px) rotate(.5deg)}
+.btn-line:hover::before{border-color:var(--yellow)}
+.btn.sm{font-size:16px;padding:8px 14px}
+
+/* ---------- a chalk-outlined area of the board (not a card) ---------- */
+.slate{position:relative;padding:clamp(18px,2vw,26px)}
+.slate::before{content:"";position:absolute;inset:0;border:1.6px solid rgba(242,238,227,.32);border-radius:4px 10px 6px 9px;filter:url(#chalk-edge);pointer-events:none}
+.slate.fill{background:rgba(255,255,255,.025)}
+.slate.dashed::before{border-style:dashed;border-color:rgba(244,211,94,.6)}
+.slate h3{font-size:clamp(24px,2.2vw,30px);margin-bottom:4px}
+.slate .sub{color:var(--chalk-2);font-size:15px;margin:0 0 14px}
+.label{font:600 11px/1.2 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--chalk-3)}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 11px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border:1.5px solid currentColor;border-radius:999px;color:var(--blue)}
+.chip.demo{color:var(--yellow)}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.src{position:absolute;top:16px;right:16px;z-index:2}
+.empty-state{color:var(--chalk-3);font:500 14px/1.5 var(--f-sans,inherit);padding:14px 4px;margin:0}
+
+.status{display:inline-flex;align-items:center;gap:6px;font:600 13px/1 var(--f-body)}
+.status svg{width:14px;height:14px}
+.status.good{color:var(--mint)} .status.bad{color:var(--pink)} .status.warn{color:var(--yellow)}
+
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{font:600 11px/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--chalk-3);text-align:left;padding:10px 12px;border-bottom:1.5px dashed var(--line)}
+.tbl td{padding:11px 12px;border-bottom:1px solid rgba(242,238,227,.07)}
+.tbl td.num,.tbl th.num{text-align:right;font-family:var(--f-mono);font-feature-settings:"tnum";font-size:13px}
+.tbl tr:last-child td{border-bottom:0}
+details.data{margin-top:12px;color:var(--chalk-2);font-size:14px}
+details.data summary{cursor:pointer;font:500 11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--chalk-3)}
+details.data[open] summary{margin-bottom:10px}
+
+/* page transition: an eraser wipes the board */
+.curtain{position:fixed;inset:0;z-index:300;pointer-events:none;background:var(--board);
+  background-image:radial-gradient(60% 40% at 30% 40%,rgba(242,238,227,.05),transparent 70%),radial-gradient(50% 30% at 70% 70%,rgba(242,238,227,.04),transparent 70%);
+  clip-path:inset(0 0 0 0);transition:clip-path .7s cubic-bezier(.7,0,.2,1)}
+.curtain.open{clip-path:inset(0 0 0 100%)}
+.curtain.closing{pointer-events:all;clip-path:inset(0 0 0 0)}
+.curtain.from-left.open{clip-path:inset(0 100% 0 0)}
+
+.reveal{opacity:0;transform:translateY(24px)}
+.no-js .reveal,.reduced .reveal{opacity:1;transform:none}
+
+/* footer: the chalk ledge */
+.foot{position:relative;margin-top:40px;padding:26px 0 30px;color:var(--chalk-3);font-size:14px;background:linear-gradient(180deg,#6b4429,#4f321e);box-shadow:inset 0 3px 0 rgba(255,255,255,.08),0 -3px 0 rgba(0,0,0,.25)}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;color:#e8d9c4}
+.foot .sticks{display:flex;gap:10px;align-items:center}
+.foot .sticks i{display:block;height:9px;border-radius:3px;background:var(--chalk)}
+.foot .sticks i:nth-child(1){width:46px}.foot .sticks i:nth-child(2){width:30px;background:var(--yellow)}.foot .sticks i:nth-child(3){width:22px;background:var(--pink)}
+.foot .sticks b{display:block;width:58px;height:18px;border-radius:3px;background:linear-gradient(180deg,#d9c6a5 0 40%,#3a2a20 40%)}
+
+/* torch layer kept for the story page */
+.torch-dark{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(circle var(--tr,190px) at var(--tx,50%) var(--ty,50%),rgba(4,8,15,0) 0%,rgba(4,8,15,.12) 50%,rgba(4,8,15,.82) 100%)}
+.torch-dark.soft{background:rgba(4,8,15,.45)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

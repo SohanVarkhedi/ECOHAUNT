@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · GreenCampus Night Warden</title>
+<meta name="claude:search" content="Campus energy and water dashboard on a chalkboard background: zone readings against expected use, a list of detected problems, a specific recommendation for each with measured and estimated savings and stated assumptions, and test-scenario detection results.">
+<meta name="description" content="Detected problems per zone, the recommendation for each, measured vs estimated savings with assumptions, and test-scenario results.">
+<meta name="theme-color" content="#1E2B26">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+<main id="main" class="dashboard">
+
+  <div class="dash-head">
+    <h1>Campus dashboard <small>8 simulated weeks · 7 zones · a reading every 15 minutes</small></h1>
+    <span id="src"></span>
+  </div>
+
+  <div class="kpis" aria-label="Summary">
+    <div><span class="k">Problems detected</span><span class="v y" id="k-inc">–</span><span class="s" id="k-inc-s">incidents across the campus</span></div>
+    <div><span class="k">Test scenarios caught</span><span class="v" id="k-sc">–</span><span class="s" id="k-sc-s">planted fault types detected</span></div>
+    <div><span class="k">Waste found <span class="tag meas">Measured</span></span><span class="v p" id="k-meas">–</span><span class="s" id="k-meas-s">actual − expected, from meter data</span></div>
+    <div><span class="k">Could save / year <span class="tag est">Estimated</span></span><span class="v" id="k-est">–</span><span class="s" id="k-est-s">median if the top fixes are made</span></div>
+  </div>
+
+  <div class="dgrid">
+    <section class="slate" aria-labelledby="z-title">
+      <div class="trend-head">
+        <h3 id="z-title">Readings vs expected use</h3>
+        <label class="toggle"><input type="checkbox" id="fc-toggle"> Show tomorrow's forecast</label>
+      </div>
+      <p class="sub" id="z-sub">The expected-use model predicts each reading; points far above it are flagged.</p>
+      <div class="zpick" id="zpick" role="group" aria-label="Choose a zone"></div>
+      <div class="legend">
+        <span><i class="line" style="background:var(--s-ai)"></i>Actual</span>
+        <span style="color:var(--chalk-2)"><i class="dash"></i>Expected</span>
+        <span><i style="background:rgba(143,211,232,.22)"></i>Normal range</span>
+        <span><i style="background:var(--s-base);border-radius:50%"></i>Flagged</span>
+        <span id="fc-key" hidden style="color:var(--yellow)"><i class="dash"></i>Forecast (P10–P90)</span>
+      </div>
+      <div class="chartbox tall"><canvas id="c-zone" role="img" aria-label="Actual versus expected use for the selected zone"></canvas></div>
+    </section>
+
+    <section class="slate" aria-labelledby="i-title">
+      <div class="trend-head"><h3 id="i-title">Detected problems</h3><p class="sub">Click one to see its fix</p></div>
+      <ul class="incidents" id="incidents"></ul>
+    </section>
+  </div>
+
+  <section class="slate rec" id="rec" aria-live="polite" aria-label="Recommendation for the selected problem">
+    <div class="what">
+      <span class="label">What was detected</span>
+      <h3 id="r-title">–</h3>
+      <p class="sub" id="r-expl" style="margin:0"></p>
+      <dl id="r-dl"></dl>
+    </div>
+    <div class="do">
+      <span class="label">Recommendation for this room</span>
+      <h3 id="r-do-title">–</h3>
+      <ol id="r-steps"></ol>
+      <p class="why" id="r-why"></p>
+    </div>
+    <div class="save">
+      <span class="label">Savings</span>
+      <div class="money">
+        <div class="mbox"><span class="k">Measured</span><span class="v" id="r-meas">–</span><p id="r-meas-s">Actual minus expected use while this problem was flagged. Real meter data.</p></div>
+        <div class="mbox est"><span class="k">Estimated per year</span><span class="v" id="r-est">–</span><p id="r-est-s">If the fix is made. Range is P10 to P90.</p></div>
+      </div>
+      <ul class="assump" id="r-assump"></ul>
+    </div>
+  </section>
+
+  <section class="slate tests" aria-labelledby="t-title">
+    <div class="trend-head"><h3 id="t-title">Test scenarios</h3><p class="sub">Faults planted in the simulated data, and how well each was caught</p></div>
+    <div style="overflow-x:auto"><table class="tbl" id="tests"></table></div>
+  </section>
+
+  <div class="evidence">
+    <section class="slate">
+      <h3>Fewer false alarms</h3>
+      <p class="sub">False alarms over 8 weeks as each part of the model is added.</p>
+      <div class="chartbox sm"><canvas id="c-fa" role="img" aria-label="False alarms by model version"></canvas></div>
+    </section>
+    <section class="slate">
+      <h3>1,000 simulated semesters <span class="tag est">Estimated</span></h3>
+      <p class="sub">Rupees wasted per semester. Bar is P10 to P90, the tick is the median.</p>
+      <div class="chartbox sm"><canvas id="c-pol" role="img" aria-label="Semester waste under three policies"></canvas></div>
+    </section>
+    <section class="slate">
+      <h3>The AI warden</h3>
+      <p class="sub">Rupees saved per night on 200 unseen nights.</p>
+      <div class="chartbox sm"><canvas id="c-rl" role="img" aria-label="Rupees saved per night by agent"></canvas></div>
+    </section>
+  </div>
+
+  <details class="mc slate">
+    <summary>Model card and methods</summary>
+    <p class="sub" id="mc-sub"></p>
+    <div style="overflow-x:auto"><table class="tbl" id="g14"></table></div>
+    <table class="tbl" style="margin-top:18px">
+      <tr><td><b>Expected use</b></td><td>Gradient boosting (absolute-error loss) per zone, hour, day type and occupancy; refit after dropping each zone's worst 1% residuals.</td></tr>
+      <tr><td><b>Robust z-score</b></td><td>0.6745 × (residual − median) / MAD. Flag above 3.5, over-use only, two readings in a row (four for night water).</td></tr>
+      <tr><td><b>Isolation Forest</b></td><td>Novelty detector fitted on normal readings only. Raises confidence; never alerts on its own.</td></tr>
+      <tr><td><b>CUSUM</b></td><td>Daily residual sums, k = 0.5, h = 5. Skips closed days. One drift alert per zone per day.</td></tr>
+      <tr><td><b>Savings</b></td><td>Measured = actual − expected while flagged (IPMVP avoided energy). Estimated = 10,000 Monte Carlo draws over the listed assumptions.</td></tr>
+      <tr><td><b>AI warden</b></td><td>Tabular Q-learning (α 0.1, γ 0.97, ε 1.0 → 0.05) trained until the reward curve flattened; scored on 200 unseen nights.</td></tr>
+    </table>
+  </details>
+
+</main>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="vendor/chart.umd.min.js"></script>
+<script src="js/net.js"></script>
+<script src="js/site.js"></script>
+<script src="js/data.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/results.js"></script>
+</body>
+</html>

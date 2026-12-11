@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works · GreenCampus Night Warden</title>
+<meta name="claude:search" content="A lesson drawn in chalk on a classroom blackboard that builds step by step as you scroll: a school floor plan, a normal-use curve, the gap that raises a flag, an Isolation Forest check, slow drift, and a specific recommendation with measured and estimated savings.">
+<meta name="description" content="How GreenCampus learns each room's normal use, spots the gap, double-checks it and turns it into one specific action with measured and estimated savings.">
+<meta name="theme-color" content="#1E2B26">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/pages.css">
+</head>
+<body>
+<main id="main">
+
+<!-- the lesson: pinned, drawn step by step as you scroll; it settles on each step -->
+<section class="lesson" id="lesson" aria-label="How GreenCampus works, in seven steps">
+  <div class="lesson-stage">
+    <div class="lesson-board">
+      <svg id="lboard" viewBox="0 0 1200 675" role="img" aria-label="Chalk drawing that builds step by step"></svg>
+    </div>
+    <div class="lesson-side">
+      <p class="label">How it works · one room, one night</p>
+      <ol class="steps" id="lsteps" aria-hidden="true"></ol>
+      <div class="lcaps" id="lcaps">
+        <div class="lcap"><h2>Every room has a meter</h2><p>Seven zones, 28 devices. Each meter sends a reading every 15 minutes, along with the timetable and how many people are inside.</p></div>
+        <div class="lcap"><h2>Learn what's normal</h2><p>A gradient-boosting model learns what each room should use for its hour, day and headcount. For an empty classroom at 8 PM, that's almost nothing.</p></div>
+        <div class="lcap"><h2>Spot the gap</h2><p><span id="lc-zone">A room</span> jumps to <span id="lc-actual">–</span> with nobody inside, expected <span id="lc-expected">–</span>. The gap from normal scores <span id="lc-z">–</span> on a robust z-score, far past the <span id="lc-zline">3.5</span> line. That's a flag.</p></div>
+        <div class="lcap"><h2>Get a second opinion</h2><p>An Isolation Forest, trained only on normal nights, checks how easily the reading is cut off from the rest. Odd readings are isolated in a few cuts, so confidence goes to high.</p></div>
+        <div class="lcap"><h2>Catch slow drift too</h2><p>Some waste never spikes: an old AC using a little more each day. CUSUM adds up those small daily excesses and raises one alert when they cross the limit.</p></div>
+        <div class="lcap"><h2>Say exactly what to do</h2><p>The alert names the room, the problem and the fix for that room. Savings come in two clearly separate kinds: what the meter measured, and an estimate per year with its assumptions.</p></div>
+        <div class="lcap"><h2>Act, then check</h2><p>The warden switches it off. The next readings drop back to normal, and the saving is counted from real readings on the dawn report.</p></div>
+      </div>
+      <p class="hintline" id="lhint">Scroll to draw the next step</p>
+    </div>
+  </div>
+</section>
+
+<!-- the five scenarios -->
+<section class="section wrap" aria-labelledby="sc-title">
+  <h2 id="sc-title" class="board-title">Five kinds of waste it's tested on</h2>
+  <div class="scen" id="scen"></div>
+</section>
+
+<!-- architecture -->
+<section class="section wrap" aria-labelledby="ar-title">
+  <h2 id="ar-title" class="board-title">What's under the hood</h2>
+  <div class="flow" id="flow">
+    <div class="fbox reveal"><span class="label">Data</span><h3>Campus simulator</h3><p>7 zones, 28 devices, 15-minute readings for 8 weeks, with timetable, occupancy, holidays and planted faults.</p></div>
+    <div class="farrow" aria-hidden="true">→</div>
+    <div class="fbox reveal" data-delay=".08"><span class="label">Model</span><h3>Expected use</h3><p>Gradient boosting per zone, hour, day type and occupancy. Checked against ASHRAE Guideline 14.</p></div>
+    <div class="farrow" aria-hidden="true">→</div>
+    <div class="fbox reveal" data-delay=".16"><span class="label">Detect</span><h3>z-score · Isolation Forest · CUSUM</h3><p>Spikes, confidence and slow drift: three methods, each for its own kind of problem.</p></div>
+    <div class="farrow" aria-hidden="true">→</div>
+    <div class="fbox reveal" data-delay=".24"><span class="label">Act</span><h3>Recommend &amp; value</h3><p>A fix for that room, measured savings, and Monte Carlo estimates with listed assumptions.</p></div>
+    <div class="farrow" aria-hidden="true">→</div>
+    <div class="fbox reveal" data-delay=".32"><span class="label">Show</span><h3>Game · dashboard</h3><p>FastAPI and WebSockets drive the night-shift game and the dashboard, all offline on one laptop.</p></div>
+  </div>
+</section>
+
+<!-- honest numbers -->
+<section class="section wrap honest" aria-labelledby="hn-title">
+  <h2 id="hn-title" class="board-title">The honest numbers</h2>
+  <div class="hgrid">
+    <div class="hitem reveal"><span class="big y" id="h-fa">–</span><p>False alarms when the simple median baseline is swapped for gradient boosting, with every short-lived fault still caught.</p></div>
+    <div class="hitem reveal" data-delay=".08"><span class="big b" id="h-drift">–</span><p>Of slow-drift days caught. Drift is the hardest case and the number is reported as it is.</p></div>
+    <div class="hitem reveal" data-delay=".16"><span class="big p" id="h-rl">–</span><p>How the learning AI warden compares with a hand-written greedy rule and a rookie, on unseen nights.</p></div>
+  </div>
+  <div class="cta-row">
+    <a class="btn btn-chalk" href="play.html">Start a night shift <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <a class="btn btn-line" href="results.html">Open the dashboard</a>
+  </div>
+</section>
+
+</main>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="js/net.js"></script>
+<script src="js/site.js"></script>
+<script src="js/data.js"></script>
+<script src="js/solution.js"></script>
+</body>
+</html>

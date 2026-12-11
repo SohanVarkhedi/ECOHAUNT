@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Play a night shift · GreenCampus Night Warden</title>
+<meta name="claude:search" content="Game page with a live monitoring dashboard beside an embedded night-warden game: zone status cards, a trend chart, ranked alerts and an end-of-night report comparing the player with an AI agent.">
+<meta name="description" content="Play the night warden: walk the campus, follow live AI alerts, fix the waste and get your dawn report.">
+<meta name="theme-color" content="#1E2B26">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-lenis="off">
+<main id="main">
+
+<section class="play-head">
+  <div class="wrap">
+    <h1>Night shift <small>6 PM to 6 AM · the game runs on the real backend; the panels show what the AI sees</small></h1>
+    <div class="legend-keys" aria-label="Game controls">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span>
+      <span><kbd>E</kbd> act on a device</span>
+      <span><kbd>F</kbd> torch</span>
+      <span><kbd>M</kbd> map</span>
+      <span>Click the game first to give it the keyboard</span>
+    </div>
+  </div>
+</section>
+
+<section class="play-grid" aria-label="Game and live dashboard">
+  <div class="gamebox" id="gamebox">
+    <iframe id="game" title="Night Warden game" allow="fullscreen" tabindex="0"></iframe>
+    <div class="placeholder" id="placeholder">
+      <img class="map" src="assets/map/campus.webp" alt="">
+      <div class="card">
+        <h2 id="ph-title">Loading the night shift…</h2>
+        <p id="ph-text">Connecting to the game.</p>
+      </div>
+    </div>
+    <button class="fs" id="fs" aria-label="Play full screen">Full screen ⤢</button>
+  </div>
+
+  <aside class="side" aria-label="Live status">
+    <div class="slate">
+      <div class="hud-state"><span class="mode"><span class="dot" id="live-dot"></span><span id="mode-txt">Campus · latest night</span></span><span id="d-src"></span></div>
+      <div class="hudrow">
+        <div><span class="k">Clock</span><span class="v" id="h-clock">–</span></div>
+        <div><span class="k">Wasted</span><span class="v p" id="h-waste">–</span></div>
+        <div><span class="k">Saved</span><span class="v m" id="h-saved">–</span></div>
+      </div>
+    </div>
+    <div class="slate" style="flex:1">
+      <div class="trend-head"><h3>Zones</h3><p class="sub" id="z-sub">Actual vs expected use</p></div>
+      <div class="zones" id="zones" role="group" aria-label="Choose a zone to see its trend"></div>
+    </div>
+  </aside>
+
+  <div class="slate trend">
+    <div class="trend-head"><h3 id="t-title">Computer lab</h3><p class="sub" id="t-sub">kWh per 15 min</p></div>
+    <div class="legend" id="t-legend">
+      <span><i class="line" style="background:var(--s-ai)"></i>Actual</span>
+      <span style="color:var(--chalk-2)"><i class="dash"></i>Expected</span>
+      <span><i style="background:rgba(143,211,232,.22)"></i>Normal range</span>
+      <span><i style="background:var(--s-base);border-radius:50%"></i>Flagged</span>
+    </div>
+    <div class="chartbox"><canvas id="trend" role="img" aria-label="Trend of actual versus expected use for the selected zone"></canvas></div>
+  </div>
+  <div class="slate feedbox">
+    <div class="trend-head"><h3>Alerts</h3><p class="sub">Most expensive first</p></div>
+    <ul class="feed" id="feed" aria-live="polite"></ul>
+  </div>
+</section>
+
+<section class="report wrap" id="report" hidden aria-labelledby="r-title">
+  <div class="report-head">
+    <img src="assets/story/warden_6.webp" alt="">
+    <div><p class="label">06:00 · Dawn report</p><h2 id="r-title">Your shift, in numbers</h2><p class="lede" id="r-lede"></p></div>
+  </div>
+  <div class="tiles" id="r-tiles"></div>
+  <div class="report-grid">
+    <div class="slate">
+      <h3>What happened, event by event</h3>
+      <p class="sub">Every alert the backend planted tonight, and how it was judged.</p>
+      <ul class="items" id="r-items"></ul>
+    </div>
+    <div class="slate">
+      <h3>Against the AI warden</h3>
+      <p class="sub">Rupees saved on this night: you, a rookie with no alerts, and the Q-learning agent.</p>
+      <div class="chartbox mid"><canvas id="r-cmp" role="img" aria-label="Rupees saved: rookie, you, AI warden"></canvas></div>
+      <p class="note"><b>Measured, not estimated:</b> tonight's savings are actual minus expected use inside the simulated night after each action. Yearly ranges with uncertainty are on the <a href="results.html#savings">AI results</a> page.</p>
+    </div>
+  </div>
+  <p style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap"><button class="btn btn-chalk" id="again">Play another night</button><a class="btn btn-line" href="results.html">See the AI results</a></p>
+</section>
+
+</main>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/chart.umd.min.js"></script>
+<script src="js/net.js"></script>
+<script src="js/site.js"></script>
+<script src="js/data.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/play.js"></script>
+</body>
+</html>

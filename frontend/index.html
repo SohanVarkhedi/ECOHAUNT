@@ -1,15 +1,174 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Night Warden</title></head>
-<body style="font:16px system-ui;padding:24px;background:#0d1522;color:#e7ecf4">
-<!-- Frontend: replace this page with the PhishVerse game shell (index.html from web/) in your first PR. -->
-<h1>Night Warden (placeholder)</h1>
-<p id="s">Connecting…</p>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GreenCampus · Night Warden</title>
+<meta name="claude:search" content="Scroll-driven illustrated story of a school night warden who uses a torch to catch cartoon ghosts draining power and water meters, ending on a torch-lit campus map. Landing page for an energy and water waste detection project, night-time cartoon style with navy, amber and cyan.">
+<meta name="description" content="A night warden, a few ghosts and the AI that tells him where to point his torch. GreenCampus catches after-hours energy and water waste on a school campus.">
+<meta name="theme-color" content="#0A1428">
+<link rel="preload" href="assets/story/bg_cabin.webp" as="image">
+<link rel="preload" href="assets/story/warden_sleep.webp" as="image">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/story.css">
+</head>
+<body data-nav-clear="1">
+<main id="main">
+
+<!-- ============ THE NIGHT SHIFT (scroll story) ============ -->
+<section class="story" id="story" aria-label="Story: one night shift">
+  <div class="stage">
+
+    <!-- Scene 1: the security cabin -->
+    <div class="scene on" id="sc-cabin">
+      <div class="frame" data-focus=".36">
+        <img class="bg" src="assets/story/bg_cabin.webp" alt="" width="1600" height="900">
+        <div class="glow lamp"></div>
+        <div class="monitors"></div>
+        <div class="door-clip"><img class="sprite g-door" src="assets/story/ghost_1.webp" alt=""></div>
+        <div class="win-clip"><img class="sprite g-win" src="assets/story/ghost_2.webp" alt=""></div>
+        <div class="warden">
+          <img class="pose p-sleep show" src="assets/story/warden_sleep.webp" alt="The night warden asleep on his chair">
+          <img class="pose p-groggy" src="assets/story/warden_1.webp" alt="">
+          <img class="pose p-startled" src="assets/story/warden_2.webp" alt="">
+          <img class="pose p-nervous" src="assets/story/warden_3.webp" alt="">
+        </div>
+        <div class="zzz" aria-hidden="true"><span>z</span><span>Z</span><span>z</span></div>
+      </div>
+      <div class="cap-static"><span class="t">2:07 AM. The school is empty.</span><span class="s">Classes ended hours ago. Every room should be dark.</span></div>
+    </div>
+
+    <!-- Scene 2: the corridor -->
+    <div class="scene" id="sc-corridor">
+      <div class="frame" data-focus=".42">
+        <div class="cam">
+          <img class="bg" src="assets/story/bg_corridor.webp" alt="" width="1600" height="900" style="position:absolute">
+          <div class="glow tube"></div>
+          <div class="glow hazard"></div>
+          <img class="sprite dart" src="assets/story/ghost_1.webp" alt="">
+        </div>
+        <div class="walker"><div class="beam-small"></div><img src="assets/story/warden_4.webp" alt="The warden walks down the dark corridor with his torch"></div>
+      </div>
+      <div class="cap-static"><span class="t">Nobody is here. The building is still running.</span><span class="s">Lights, fans, a pump: all running for nobody.</span></div>
+    </div>
+
+    <!-- Scene 3: the meter room -->
+    <div class="scene" id="sc-meter">
+      <div class="frame" data-focus=".5">
+        <img class="bg" src="assets/story/bg_meter.webp" alt="" width="1600" height="900">
+        <div class="glow bulb"></div>
+        <div class="display"></div>
+        <div class="needle"></div>
+        <svg class="wisps" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+          <path class="e" d="M505 505 C 560 400, 660 330, 790 345"/>
+          <path class="e" d="M610 505 C 650 430, 720 380, 800 365" style="animation-delay:-.4s"/>
+          <path class="w" d="M1010 615 C 1000 520, 920 470, 830 420"/>
+        </svg>
+        <div class="ghost">
+          <img class="pose g-slurp flip show" src="assets/story/ghost_3.webp" alt="A ghost slurping energy out of the meters">
+          <img class="pose g-shock" src="assets/story/ghost_4.webp" alt="">
+          <img class="pose g-scared" src="assets/story/ghost_5.webp" alt="">
+          <img class="pose g-fade" src="assets/story/ghost_6.webp" alt="">
+        </div>
+        <div class="particles" aria-hidden="true"></div>
+        <div class="beam" aria-hidden="true"></div>
+        <img class="sprite hero" src="assets/story/warden_back.webp" alt="The warden points his torch at the ghost">
+        <img class="sprite thumbs" src="assets/story/warden_6.webp" alt="The warden gives a thumbs up">
+      </div>
+      <div class="cap-static"><span class="t">Caught before sunrise.</span><span class="s">Know what every room should use. Notice when it doesn't. Act fast.</span></div>
+    </div>
+
+    <div class="grain" aria-hidden="true"></div>
+    <div class="fog" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="flash" aria-hidden="true"></div>
+    <div class="blackout" aria-hidden="true"></div>
+
+    <div class="hud" aria-hidden="true"><span class="clock mono">02:07</span><span>AM</span><span class="rec">CCTV</span></div>
+
+    <div class="meter-hud" aria-hidden="true">
+      <div class="lbl">Meter room · tonight</div>
+      <div class="val" id="mval">₹0</div>
+      <div class="row"><span id="mkwh">0.0 kWh</span><span id="ml">0 L</span><span>nobody inside</span></div>
+    </div>
+
+    <div class="caps" aria-live="polite">
+      <p class="cap tl"><span class="t">2:07 AM.<br>The school is empty.</span><span class="s">Classes ended hours ago. Every room should be dark.</span></p>
+      <p class="cap tr"><span class="t">Not everything <span class="g">went to sleep.</span></span></p>
+      <p class="cap tl"><span class="t">Somewhere, a meter is still spinning.</span></p>
+      <p class="cap tr"><span class="t">Nobody is here.<br>The building is still running.</span><span class="s">Lights, fans, a pump: all running for nobody.</span></p>
+      <p class="cap tl"><span class="t">Follow the <span class="g">glow.</span></span></p>
+      <p class="cap mr"><span class="t">Found it.</span><span class="s">A ghost load, draining power and water in an empty school. The school pays for every unit.</span></p>
+      <p class="cap mr"><span class="t">Point the torch where it <em>matters.</em></span></p>
+      <p class="cap mr"><span class="t">Caught before sunrise.</span><span class="s">Know what every room should use. Notice when it doesn't. Act fast.</span></p>
+      <p class="cap end"><span class="t">GreenCampus tells him <em>where to look.</em></span></p>
+    </div>
+
+    <div class="hint" aria-hidden="true"><span class="mouse"></span>Scroll to start the night shift</div>
+    <a class="skip-story" href="#welcome">Skip the story</a>
+    <div class="progress" aria-hidden="true"></div>
+  </div>
+</section>
+
+<!-- ============ WELCOME: the campus on the classroom board ============ -->
+<section class="welcome" id="welcome" aria-labelledby="w-title">
+  <div class="wrap wgrid">
+    <div class="copy">
+      <p class="label">EDGE-SW-04 · Predictive resource monitoring</p>
+      <h1 id="w-title" class="chalkwrite"><span>Green</span><span>Campus</span></h1>
+      <p class="lede">Every room on campus has a normal amount of power and water for each hour. We learn that normal, catch the rooms that drift out of it after classes end, and tell the warden <span class="scribble">exactly what to fix</span> and what it saves.</p>
+      <div class="ctas">
+        <a class="btn btn-chalk" href="play.html">Start a night shift <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-line" href="solution.html">See how it works</a>
+      </div>
+    </div>
+    <figure class="pinned" id="pinned">
+      <span class="tape t1" aria-hidden="true"></span><span class="tape t2" aria-hidden="true"></span>
+      <img src="assets/map/campus.webp" alt="Top-down plan of the school: classrooms, computer lab, washrooms, pump room, auditorium and staffroom around a courtyard" width="1280" height="720">
+      <svg class="notes" id="notes" viewBox="0 0 100 56.25" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="note-labels" id="note-labels"></div>
+    </figure>
+  </div>
+</section>
+
+<section class="tonight wrap" aria-labelledby="t-title">
+  <div class="head">
+    <h2 id="t-title">Last night, on the meters</h2>
+    <span id="t-src"></span>
+  </div>
+  <div class="grid">
+    <div class="kpi"><span class="k">Wasted after hours</span><span class="v p" id="k-waste">–</span></div>
+    <div class="kpi"><span class="k">Energy used</span><span class="v" id="k-kwh">–</span><span class="u">kWh</span></div>
+    <div class="kpi"><span class="k">Water used</span><span class="v" id="k-l">–</span><span class="u">litres</span></div>
+    <div class="kpi"><span class="k">Rooms flagged</span><span class="v y" id="k-alerts">–</span></div>
+  </div>
+</section>
+
+<section class="paths wrap" aria-label="Where to go next">
+  <a class="path reveal" href="solution.html">
+    <svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8a16 16 0 0 0-9 29c2 2 3 4 3 7h12c0-3 1-5 3-7a16 16 0 0 0-9-29z M26 50h12 M28 56h8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 18v10l6 4" fill="none" stroke="#F4D35E" stroke-width="2.6" stroke-linecap="round"/></svg>
+    <div><h3>How it works</h3><p>A short lesson drawn on the board: how the system learns each room's normal, spots the gap, double-checks it and turns it into one action.</p></div>
+    <span class="arr" aria-hidden="true">→</span>
+  </a>
+  <a class="path reveal" href="play.html">
+    <svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40 L30 20 L40 30 L20 50 Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M30 20 L36 14 L46 24 L40 30" fill="#F4D35E" stroke="#F4D35E" stroke-width="2"/><path d="M44 10l4-4 M50 16l5-2 M48 13l6-6" stroke="#F4D35E" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <div><h3>Play a night shift</h3><p>Walk the campus in the dark, follow the live alerts and fix what's wasting money. The dashboard runs beside the game, and the dawn report adds up what you saved.</p></div>
+    <span class="arr" aria-hidden="true">→</span>
+  </a>
+  <a class="path reveal" href="results.html">
+    <svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 8v48h48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M14 44 L24 34 L32 40 L44 20 L54 26" fill="none" stroke="#8FD3E8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44" cy="20" r="5" fill="none" stroke="#F28FAD" stroke-width="2.4"/></svg>
+    <div><h3>The dashboard</h3><p>Every detected problem, the recommendation for that room, and the savings: what was measured and what is estimated, with the assumptions shown.</p></div>
+    <span class="arr" aria-hidden="true">→</span>
+  </a>
+</section>
+
+</main>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
 <script src="js/net.js"></script>
-<script>
-(async()=>{const s=document.getElementById('s');
- const z=await Net.get('/api/zones');s.textContent=`${Net.MOCK?'Mock':'Live'} mode · ${z.length} zones loaded`;
- const g=await Net.startSession({level_id:'level1',mode:'assisted',player:'Test'});
- g.on('tick',m=>s.textContent=`Clock ${m.clock} · step ${m.step}`);g.on('alert',a=>console.log('alert',a));
-})().catch(e=>document.getElementById('s').textContent='Error: '+e.message);
-</script></body></html>
+<script src="js/site.js"></script>
+<script src="js/data.js"></script>
+<script src="js/story.js"></script>
+</body>
+</html>

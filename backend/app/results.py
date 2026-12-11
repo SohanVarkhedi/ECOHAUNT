@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import db
+from . import db, savings
 from .fixtures import fixture
 from .game.world import World, load_night, random_night
 
@@ -170,4 +170,59 @@ def build_detection(out_dir: Path) -> dict[str, Any]:
         "false_alarms_per_week": float(sc.get("false_alarms_per_week", 0.0)),
         "scenarios": list(sc.get("scenarios", [])),
         "per_zone": list(baseline.get("per_zone", [])),
+        "ablation": list(sc.get("ablation", [])),
     }
+
+
+def build_montecarlo(db_path: Path, out_dir: Path, top_n: int = 5) -> dict[str, Any]:
+    """Return 3-policy Monte Carlo semester distributions enriched with top incidents (P10/P50/P90)."""
+    mc_path = out_dir / "montecarlo.json"
+    if mc_path.exists():
+        doc = json.loads(mc_path.read_text(encoding="utf-8"))
+    else:
+        doc = fixture("montecarlo.json")
+
+    if "top_incidents" in doc and not (out_dir / "anomalies.json").exists() and not Path(db_path).exists():
+        return doc
+
+    try:
+        anoms = db.load_anomalies(db_path=db_path, out_dir=out_dir)
+    except FileNotFoundError:
+        doc.setdefault("top_incidents", fixture("montecarlo.json").get("top_incidents", []))
+        return doc
+
+    scored_incidents: list[dict[str, Any]] = []
+    for idx, inc in enumerate(anoms, start=1):
+        if inc.get("acknowledged"):
+            continue
+        excess = max(0.0, float(inc.get("excess", 0.0)))
+        if excess <= 0.0:
+            continue
+        is_energy = inc["metric"] == "energy"
+        kwh = excess if is_energy else 0.0
+        litres = excess if not is_energy else 0.0
+        est = savings.estimate_annual_savings(
+            kwh_per_event=kwh,
+            l_per_event=litres,
+            label=inc["label"],
+            seed=idx,
+        )
+        scored_incidents.append(
+            {
+                "anomaly_id": inc["anomaly_id"],
+                "zone_id": inc["zone_id"],
+                "metric": inc["metric"],
+                "label": inc["label"],
+                "start": inc["start"],
+                "end": inc["end"],
+                "excess": round(excess, 4),
+                "measured_inr": savings.measured_inr(kwh, litres),
+                "estimated_annual_inr": est["inr"],
+                "estimated_annual_kwh": est["kwh"],
+                "estimated_annual_l": est["l"],
+            }
+        )
+
+    scored_incidents.sort(key=lambda r: r["estimated_annual_inr"]["p50"], reverse=True)
+    doc["top_incidents"] = scored_incidents[:top_n]
+    return doc

@@ -56,12 +56,21 @@ def _local_ip() -> str:
         return "127.0.0.1"
 
 
+def _match_interval_anomaly(ts: str, intervals: list[tuple[str, str, str]]) -> str | None:
+    for start, end, aid in intervals:
+        if start <= ts <= end:
+            return aid
+        if start > ts:
+            break
+    return None
+
+
 def _real_readings(zone_id: str, metric: str, start: str | None, end: str | None) -> list[dict[str, Any]]:
     df = db.get_readings_df(zone_id, metric, start=start, end=end, db_path=DB_PATH)
     if df.empty:
         return []
     scored = _detector().score_frame(df)
-    anom_map = db.load_anomaly_map(zone_id, metric, db_path=DB_PATH, out_dir=OUT)
+    intervals = db.load_anomaly_intervals(zone_id, metric, db_path=DB_PATH, out_dir=OUT)
     return [
         {
             "ts": str(r.ts),
@@ -69,7 +78,7 @@ def _real_readings(zone_id: str, metric: str, start: str | None, end: str | None
             "expected": round(float(r.expected), 4),
             "occupancy": int(r.occupancy),
             "scheduled": bool(r.scheduled),
-            "anomaly_id": anom_map.get(str(r.ts)),
+            "anomaly_id": _match_interval_anomaly(str(r.ts), intervals),
         }
         for r in scored.itertuples(index=False)
     ]
@@ -80,7 +89,7 @@ def _real_anomalies(zone_id: str | None, since: str | None) -> list[dict[str, An
     for r in rows:
         if not r.get("explanation"):
             r["explanation"] = recommend.explanation_for(
-                r["zone_id"], r["metric"], r["actual"], r["expected"], r["label"], r["ts"]
+                r["zone_id"], r["metric"], r["actual_total"], r["expected_total"], r["label"], r["start"]
             )
     return rows
 
@@ -159,9 +168,24 @@ def _real_summary() -> dict[str, Any]:
         )
         if has_alert:
             z_anoms = open_by_zone[zid]
-            z_recent = [a for a in z_anoms if a["ts"] >= cutoff_24h]
-            z_kwh = sum(max(0.0, a["actual"] - a["expected"]) for a in z_recent if a["metric"] == "energy")
-            z_l = sum(max(0.0, a["actual"] - a["expected"]) for a in z_recent if a["metric"] == "water")
+            z_recent = [a for a in z_anoms if a["end"] >= cutoff_24h]
+            z_kwh = 0.0
+            z_l = 0.0
+            for a in z_recent:
+                excess = max(0.0, float(a["excess"]))
+                # Pro-rate multi-day incidents that began before the 24h cutoff
+                if a["start"] < cutoff_24h:
+                    try:
+                        s_dt = datetime.fromisoformat(a["start"])
+                        e_dt = datetime.fromisoformat(a["end"])
+                        dur_h = max(0.25, (e_dt - s_dt).total_seconds() / 3600.0 + 0.25)
+                        excess *= min(1.0, 24.0 / dur_h)
+                    except ValueError:
+                        pass
+                if a["metric"] == "energy":
+                    z_kwh += excess
+                elif a["metric"] == "water":
+                    z_l += excess
             inr_per_day = round(savings.measured_inr(z_kwh, z_l), 2)
             conf_pool = z_recent or z_anoms
             conf = "high" if any(a["confidence"] == "high" for a in conf_pool) else "review"
@@ -250,6 +274,8 @@ def summary():
 def analytics(name: str):
     if name not in {"scorecard", "montecarlo", "rl"}:
         raise HTTPException(status_code=404, detail=f"unknown analytics endpoint: {name}")
+    if name == "montecarlo":
+        return results.build_montecarlo(db_path=DB_PATH, out_dir=OUT)
     return real_or_fixture(_out, f"{name}.json", f"{name}.json")
 
 

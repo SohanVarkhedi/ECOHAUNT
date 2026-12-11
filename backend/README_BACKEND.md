@@ -1,7 +1,7 @@
 # ECOHAUNT Backend Guide (for Frontend / Dashboard)
 
 Owner: **Siddharth** (`backend/`).  
-Contract reference: `contracts/CONTRACTS.md` (v1.2). Fixtures: `contracts/fixtures/`.
+Contract reference: `contracts/CONTRACTS.md` (v1.4). Fixtures: `contracts/fixtures/`.
 
 Everything runs locally on one machine at `http://localhost:8000` (single unified dashboard: Night Warden game built in + Facilities Console + Results & Analysis section; no internet needed at runtime).
 
@@ -152,23 +152,26 @@ Base URL: `http://localhost:8000` (same-origin via `frontend/js/net.js`).
 ]
 ```
 
-### `GET /api/anomalies?zone_id=&since=`
-- **Feeds:** Console anomaly table (newest first) with plain-English `explanation`
+### `GET /api/anomalies?zone_id=&since=` *(Contract v1.4 — Incidents)*
+- **Feeds:** Console incident table (newest first) and `/api/readings` incident highlighting (`start <= ts <= end`). Consecutive flagged intervals are grouped into incidents (`start`, `end`, `n_intervals`, `actual_total`, `expected_total`, `excess`, `robust_z_max`). Drift (`CUSUM`) arrives as one alert per zone per day.
 - **Example response:**
 ```json
 [
   {
-    "anomaly_id": "A0001",
-    "ts": "2026-11-03T02:00",
+    "anomaly_id": "A0003",
     "zone_id": "LAB",
     "metric": "energy",
-    "actual": 1.05,
-    "expected": 0.06,
-    "robust_z": 11.2,
+    "label": "phantom_load",
+    "start": "2026-11-03T02:00",
+    "end": "2026-11-03T05:45",
+    "n_intervals": 16,
+    "actual_total": 16.8,
+    "expected_total": 0.96,
+    "excess": 15.84,
+    "robust_z_max": 11.2,
     "iforest": true,
     "confidence": "high",
-    "label": "phantom_load",
-    "explanation": "Computer lab: 1.05 kWh in 15 min, expected 0.06. Nobody inside, no class scheduled.",
+    "explanation": "LAB drew 16.8 kWh from 02:00 to 05:45 with nobody inside; expected 0.96.",
     "acknowledged": false
   }
 ]
@@ -255,19 +258,62 @@ Base URL: `http://localhost:8000` (same-origin via `frontend/js/net.js`).
 }
 ```
 
-### `GET /api/analytics/{name}` (`scorecard` | `montecarlo` | `rl`; `404` for anything else)
-- **Feeds:** Results / Method analytics pages:
-  - `scorecard`: per-scenario precision/recall/delay + `false_alarms_per_week`
-  - `montecarlo`: 1,000-semester histograms, P10/P50/P90 per policy, `p_ai_beats_status_quo`
-  - `rl`: Q-learning `learning_curve` and held-out `baselines`
-- **Example response (`montecarlo`):**
+### `GET /api/analytics/scorecard` *(Contract v1.4)*
+- **Feeds:**
+  - **Scenario Detection Scorecard Table/Bars** (`scenarios[]`: per-scenario `precision`, `recall`, `median_delay_steps` + `false_alarms_per_week` + `false_alarms_per_zone`)
+  - **Model Ablation Comparison Chart** (`ablation[]`: all 4 variants — `median_baseline`, `gbr_baseline`, `gbr_plus_iforest`, `gbr_plus_iforest_plus_cusum` — showing recall per scenario and total `false_alarms`)
+- **Example response:**
+```json
+{
+  "scenarios": [
+    {"scenario": "phantom_load", "precision": 0.94, "recall": 0.95, "median_delay_steps": 0}
+  ],
+  "false_alarms_per_week": 1.375,
+  "ablation": [
+    {"variant": "median_baseline", "scenarios": [{"scenario": "phantom_load", "recall": 0.94}, {"scenario": "drift", "recall": 0.0}], "false_alarms": 138},
+    {"variant": "gbr_baseline", "scenarios": [{"scenario": "phantom_load", "recall": 0.95}, {"scenario": "drift", "recall": 0.0}], "false_alarms": 6},
+    {"variant": "gbr_plus_iforest", "scenarios": [{"scenario": "phantom_load", "recall": 0.95}, {"scenario": "drift", "recall": 0.0}], "false_alarms": 6},
+    {"variant": "gbr_plus_iforest_plus_cusum", "scenarios": [{"scenario": "phantom_load", "recall": 0.95}, {"scenario": "drift", "recall": 0.5}], "false_alarms": 11}
+  ]
+}
+```
+
+### `GET /api/analytics/montecarlo` *(Contract v1.4)*
+- **Feeds:**
+  - **Semester Policy Cost Distribution Histogram & Box/Error Bars** (`policies[]`: all 3 policies — `no_action`, `threshold_only`, `ai_warden_assisted` — with `inr` `{p10, p50, p90}` and `hist` `[[bin_edge, count], ...]`, plus headline `p_ai_beats_status_quo`)
+  - **Cumulative Semester Waste Curves** (`curves_sample`: `status_quo` vs. `ai_alerts` over semester days)
+  - **Top Incidents Annual Savings Range Chart** (`top_incidents[]`: top 5 open incidents ranked by `estimated_annual_inr.p50`, each with `measured_inr`, `estimated_annual_inr`, `estimated_annual_kwh`, and `estimated_annual_l` `{p10, p50, p90}`)
+- **Example response:**
 ```json
 {
   "runs": 1000,
-  "policies": {"status_quo": {"p10": 118000, "p50": 142000, "p90": 168000}},
-  "p_ai_beats_status_quo": 0.99
+  "policies": [
+    {"policy": "no_action", "inr": {"p10": 19426.63, "p50": 23754.32, "p90": 29261.7}, "hist": [[15049.43, 38]]},
+    {"policy": "threshold_only", "inr": {"p10": 4135.93, "p50": 5057.29, "p90": 6229.82}, "hist": [[3204.02, 38]]},
+    {"policy": "ai_warden_assisted", "inr": {"p10": 2154.03, "p50": 2633.88, "p90": 3244.54}, "hist": [[1668.68, 38]]}
+  ],
+  "p_ai_beats_status_quo": 1.0,
+  "curves_sample": {"status_quo": [[0, 0.0], [112, 23754.32]], "ai_alerts": [[0, 0.0], [112, 2633.88]]},
+  "top_incidents": [
+    {
+      "anomaly_id": "A0004",
+      "zone_id": "LAB",
+      "metric": "energy",
+      "label": "empty_but_powered",
+      "start": "2026-10-16T18:00",
+      "end": "2026-10-17T08:45",
+      "excess": 134.64,
+      "measured_inr": 982.87,
+      "estimated_annual_inr": {"p10": 19500.0, "p50": 32400.0, "p90": 48900.0},
+      "estimated_annual_kwh": {"p10": 2680.0, "p50": 4450.0, "p90": 6720.0},
+      "estimated_annual_l": {"p10": 0.0, "p50": 0.0, "p90": 0.0}
+    }
+  ]
 }
 ```
+
+### `GET /api/analytics/rl` (`404` for unknown `/api/analytics/{name}`)
+- **Feeds:** Results / Method RL learning curve (`learning_curve`) and held-out policy `baselines`
 
 ### `GET /api/model-card`
 - **Feeds:** Method / Model Card panel (training split, baseline model, per-zone CV(RMSE)/NMBE/R²/G14 pass, robust z, Isolation Forest, CUSUM settings)

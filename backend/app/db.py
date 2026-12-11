@@ -267,13 +267,46 @@ def get_latest_day_readings(db_path: Path = DB_PATH) -> tuple[str, pd.DataFrame]
     return max_ts, df
 
 
+def _normalize_incident(row: dict[str, Any]) -> dict[str, Any]:
+    """Normalize either an incident dict (anomalies.json v1.4) or a legacy SQLite row into one shape."""
+    start = str(row.get("start") or row.get("ts") or "")
+    end = str(row.get("end") or start)
+    actual_total = float(row["actual_total"] if "actual_total" in row else row.get("actual", 0.0))
+    expected_total = float(row["expected_total"] if "expected_total" in row else row.get("expected", 0.0))
+    excess = float(row["excess"]) if "excess" in row else round(max(0.0, actual_total - expected_total), 4)
+    robust_z_max = float(row["robust_z_max"] if "robust_z_max" in row else row.get("robust_z", 0.0))
+    n_intervals = int(row.get("n_intervals", 1))
+    return {
+        "anomaly_id": str(row["anomaly_id"]),
+        "zone_id": str(row["zone_id"]),
+        "metric": str(row["metric"]),
+        "label": str(row.get("label") or "unusual"),
+        "start": start,
+        "end": end,
+        "n_intervals": n_intervals,
+        "actual_total": round(actual_total, 4),
+        "expected_total": round(expected_total, 4),
+        "excess": round(excess, 4),
+        "robust_z_max": round(robust_z_max, 4),
+        "iforest": bool(row.get("iforest", False)),
+        "confidence": str(row.get("confidence") or "review"),
+        "explanation": str(row.get("explanation") or ""),
+        "acknowledged": bool(row.get("acknowledged", False)),
+        # Backward-compatible aliases
+        "ts": start,
+        "actual": round(actual_total, 4),
+        "expected": round(expected_total, 4),
+        "robust_z": round(robust_z_max, 4),
+    }
+
+
 def load_anomalies(
     zone_id: str | None = None,
     since: str | None = None,
     db_path: Path | None = None,
     out_dir: Path | None = None,
 ) -> list[dict[str, Any]]:
-    """Load anomalies from SQLite anomalies table if populated, else data_engine/out/anomalies.json.
+    """Load anomaly incidents from SQLite anomalies table if populated, else data_engine/out/anomalies.json.
 
     Raises FileNotFoundError only when neither DB nor anomalies.json exists.
     """
@@ -285,7 +318,7 @@ def load_anomalies(
     if db_exists:
         rows = get_anomalies(zone_id=zone_id, since=since, db_path=path)
         if rows:
-            return rows
+            return [_normalize_incident(r) for r in rows]
         # If the anomalies table itself has any rows (just none matching this filter), return [].
         with _connect(path) as con:
             total = con.execute("SELECT COUNT(*) FROM anomalies").fetchone()[0]
@@ -293,17 +326,38 @@ def load_anomalies(
             return []
 
     if json_path.exists():
-        rows = json.loads(json_path.read_text(encoding="utf-8"))
+        raw = json.loads(json_path.read_text(encoding="utf-8"))
+        rows = [_normalize_incident(r) for r in raw]
         if zone_id:
-            rows = [r for r in rows if r.get("zone_id") == zone_id]
+            rows = [r for r in rows if r["zone_id"] == zone_id]
         if since:
-            rows = [r for r in rows if str(r.get("ts", "")) >= since]
-        rows.sort(key=lambda r: (str(r.get("ts", "")), str(r.get("anomaly_id", ""))), reverse=True)
+            rows = [r for r in rows if r["end"] >= since]
+        rows.sort(key=lambda r: (r["start"], r["end"], r["anomaly_id"]), reverse=True)
         return rows
 
     if db_exists:
         return []
     raise FileNotFoundError(f"neither {path} nor {json_path} exists")
+
+
+def load_anomaly_intervals(
+    zone_id: str,
+    metric: str,
+    db_path: Path | None = None,
+    out_dir: Path | None = None,
+) -> list[tuple[str, str, str]]:
+    """Return sorted [(start, end, anomaly_id), ...] for a zone x metric."""
+    try:
+        rows = load_anomalies(zone_id=zone_id, db_path=db_path, out_dir=out_dir)
+    except FileNotFoundError:
+        return []
+    intervals = [
+        (r["start"], r["end"], r["anomaly_id"])
+        for r in rows
+        if r["metric"] == metric
+    ]
+    intervals.sort(key=lambda item: item[0])
+    return intervals
 
 
 def load_anomaly_map(
@@ -312,12 +366,8 @@ def load_anomaly_map(
     db_path: Path | None = None,
     out_dir: Path | None = None,
 ) -> dict[str, str]:
-    """Return {ts: anomaly_id} from DB anomalies table or data_engine/out/anomalies.json."""
-    try:
-        rows = load_anomalies(zone_id=zone_id, db_path=db_path, out_dir=out_dir)
-    except FileNotFoundError:
-        return {}
-    return {str(r["ts"]): str(r["anomaly_id"]) for r in rows if r.get("metric") == metric}
+    """Return {start_ts: anomaly_id} from DB anomalies table or data_engine/out/anomalies.json."""
+    return {start: aid for start, _end, aid in load_anomaly_intervals(zone_id, metric, db_path=db_path, out_dir=out_dir)}
 
 
 def get_warden_savings_total(db_path: Path = DB_PATH) -> float:

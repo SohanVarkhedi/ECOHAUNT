@@ -244,25 +244,28 @@ def outcome_recommendation(
     }
 
 
-def _count_occurrences(items_sorted: list[dict[str, Any]], gap_hours: float = 2.0) -> int:
-    """Count distinct anomaly episodes separated by more than `gap_hours`."""
+def _count_occurrences(items_sorted: list[dict[str, Any]], gap_minutes: float = 30.0) -> int:
+    """Count distinct incident occurrences separated by more than `gap_minutes`."""
     if not items_sorted:
         return 1
     episodes = 1
-    prev_dt: datetime | None = None
+    prev_end: datetime | None = None
     for row in items_sorted:
+        start_s = str(row.get("start") or row.get("ts") or "")
+        end_s = str(row.get("end") or start_s)
         try:
-            cur_dt = datetime.fromisoformat(str(row["ts"]))
+            cur_start = datetime.fromisoformat(start_s)
+            cur_end = datetime.fromisoformat(end_s)
         except ValueError:
             continue
-        if prev_dt is not None and (cur_dt - prev_dt).total_seconds() > gap_hours * 3600.0:
+        if prev_end is not None and (cur_start - prev_end).total_seconds() > gap_minutes * 60.0:
             episodes += 1
-        prev_dt = cur_dt
+        prev_end = max(prev_end, cur_end) if prev_end is not None else cur_end
     return episodes
 
 
 def recommendations(db_path: Path | None = None, out_dir: Path | None = None) -> list[dict[str, Any]]:
-    """Build open recommendations from detected anomalies (DB or data_engine/out/anomalies.json)."""
+    """Build open recommendations from detected incident anomalies (DB or data_engine/out/anomalies.json)."""
     path = db_path or DB_PATH
     out_p = out_dir or OUT
     anoms = db.load_anomalies(db_path=path, out_dir=out_p)
@@ -278,17 +281,17 @@ def recommendations(db_path: Path | None = None, out_dir: Path | None = None) ->
 
     out: list[dict[str, Any]] = []
     for idx, ((zone_id, label), items) in enumerate(grouped.items(), start=1):
-        items_sorted = sorted(items, key=lambda r: r["ts"])
-        kwh_excess = sum(max(0.0, r["actual"] - r["expected"]) for r in items_sorted if r["metric"] == "energy")
-        l_excess = sum(max(0.0, r["actual"] - r["expected"]) for r in items_sorted if r["metric"] == "water")
+        items_sorted = sorted(items, key=lambda r: (str(r.get("start") or r.get("ts")), str(r.get("end") or "")))
+        kwh_excess = sum(max(0.0, float(r["excess"])) for r in items_sorted if r["metric"] == "energy")
+        l_excess = sum(max(0.0, float(r["excess"])) for r in items_sorted if r["metric"] == "water")
         inr_excess = measured_inr(kwh_excess, l_excess)
 
         n_events = _count_occurrences(items_sorted)
         kwh_per_event = max(kwh_excess, 0.0) / n_events
         l_per_event = max(l_excess, 0.0) / n_events
 
-        first_ts = items_sorted[0]["ts"]
-        last_ts = items_sorted[-1]["ts"]
+        first_ts = str(items_sorted[0].get("start") or items_sorted[0].get("ts"))
+        last_ts = str(items_sorted[-1].get("end") or first_ts)
         window = first_ts if first_ts == last_ts else f"{first_ts} to {last_ts}"
 
         tpl = _template_for(zone_id, label)

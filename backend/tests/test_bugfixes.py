@@ -753,7 +753,7 @@ def test_results10_detection_merges_scorecard_and_model_card(tmp_path: Path, mon
 
 
 def test_sohan_real_outputs_served_without_fixture_fallback():
-    """Verify live endpoints read Sohan's real data_engine/out/* outputs (anomalies, assumptions, scorecard, montecarlo)."""
+    """Verify live endpoints read Sohan's real data_engine/out/* incident outputs, ablation, and top_incidents."""
     import json
 
     out_dir = main.OUT
@@ -764,7 +764,20 @@ def test_sohan_real_outputs_served_without_fixture_fallback():
 
     real_anoms = json.loads((out_dir / "anomalies.json").read_text(encoding="utf-8"))
     got_anoms = client.get("/api/anomalies").json()
-    assert len(got_anoms) == len(real_anoms) > 10
+    assert len(got_anoms) == len(real_anoms) > 0
+    # Verify incident fields are present
+    first = got_anoms[0]
+    assert {"anomaly_id", "zone_id", "metric", "label", "start", "end", "n_intervals", "excess"} <= set(first.keys())
+
+    # Verify /api/readings joins anomaly_id across ALL intervals of a multi-interval incident
+    multi = next((a for a in real_anoms if a.get("n_intervals", 1) >= 3), None)
+    assert multi is not None, "expected at least one multi-interval incident in real anomalies.json"
+    r_reads = client.get(
+        f"/api/readings?zone_id={multi['zone_id']}&metric={multi['metric']}&start={multi['start']}&end={multi['end']}"
+    ).json()
+    assert len(r_reads) >= 3
+    matched_ids = [r["anomaly_id"] for r in r_reads if r["anomaly_id"] == multi["anomaly_id"]]
+    assert len(matched_ids) >= 3, f"expected incident anomaly_id joined across intervals, got {r_reads[:5]}"
 
     real_assump = json.loads((out_dir / "assumptions.json").read_text(encoding="utf-8"))
     got_assump = client.get("/api/assumptions").json()
@@ -774,14 +787,24 @@ def test_sohan_real_outputs_served_without_fixture_fallback():
     assert len(got_recs) > 0
     assert all(r["estimated_annual"]["kind"] == "estimated" for r in got_recs)
 
-    real_mc = json.loads((out_dir / "montecarlo.json").read_text(encoding="utf-8"))
-    assert client.get("/api/analytics/montecarlo").json() == real_mc
+    # /api/analytics/scorecard exposes all 4 ablation variants
+    got_sc = client.get("/api/analytics/scorecard").json()
+    variants = [v["variant"] for v in got_sc["ablation"]]
+    assert variants == ["median_baseline", "gbr_baseline", "gbr_plus_iforest", "gbr_plus_iforest_plus_cusum"]
+    assert all("false_alarms" in v and len(v["scenarios"]) >= 4 for v in got_sc["ablation"])
 
-    real_sc = json.loads((out_dir / "scorecard.json").read_text(encoding="utf-8"))
-    assert client.get("/api/analytics/scorecard").json() == real_sc
+    # /api/analytics/montecarlo exposes all 3 policies + top_incidents with P10 <= P50 <= P90
+    got_mc = client.get("/api/analytics/montecarlo").json()
+    policy_names = [p["policy"] for p in got_mc["policies"]]
+    assert policy_names == ["no_action", "threshold_only", "ai_warden_assisted"]
+    assert len(got_mc["top_incidents"]) > 0
+    for inc in got_mc["top_incidents"]:
+        inr = inc["estimated_annual_inr"]
+        assert inr["p10"] <= inr["p50"] <= inr["p90"]
 
     got_summ = client.get("/api/summary").json()
     assert got_summ["kpis"]["open_alerts"] == len(real_anoms)
+
 
 
 

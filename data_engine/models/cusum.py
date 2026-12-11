@@ -16,7 +16,12 @@ H = 5.0
 def _daily_residuals(df: pd.DataFrame) -> pd.DataFrame:
     d = df.copy()
     d["date"] = pd.to_datetime(d["ts"]).dt.date
-    return d.groupby(["zone_id", "metric", "date"])["residual"].sum().reset_index()
+    agg = (d.groupby(["zone_id", "metric", "date"])
+           .agg(residual=("residual", "sum"), scheduled=("scheduled", "sum")).reset_index())
+    # A day with no scheduled intervals at all (holiday, or a day this zone just isn't open)
+    # has nothing to accumulate: its near-zero residual isn't "in control", it's "no signal".
+    agg["closed"] = agg["scheduled"] == 0
+    return agg
 
 
 def fit(train_df: pd.DataFrame, full_df: pd.DataFrame) -> dict:
@@ -41,6 +46,12 @@ def fit(train_df: pd.DataFrame, full_df: pd.DataFrame) -> dict:
         alarm_since = None
         trace = []
         for _, row in g.sort_values("date").iterrows():
+            if row["closed"]:
+                # Zone closed all day: carry S forward unchanged rather than updating or
+                # resetting it, so a holiday/no-schedule day neither accrues drift evidence
+                # nor wipes out evidence accumulated on the days before it.
+                trace.append({"date": row["date"].isoformat(), "S": S, "alarm": in_alarm})
+                continue
             d_t = (row["residual"] - mu) / sigma
             S = max(0.0, S + d_t - K)
             if S > H:

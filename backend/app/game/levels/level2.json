@@ -1,0 +1,86 @@
+{
+  "night_id": "level2",
+  "level_id": "level2",
+  "title": "Phantom loads",
+  "blurb": "Friday night: a lab and a staffroom left running.",
+  "minutes": 5,
+  "day_type": "weekday",
+  "date": "2026-11-06",
+  "start": "18:00",
+  "end": "06:00",
+  "step_min": 15,
+  "seed": 202,
+  "briefing": [
+    {
+      "speaker": "Facilities head",
+      "text": "Friday evening — classes finished at 17:00, and the weekend starts now."
+    },
+    {
+      "speaker": "Facilities head",
+      "text": "Watch for phantom loads left on in the lab and staffroom. Remember: the server rack and fridge stay on 24x7."
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "at": "18:30",
+      "until": "06:00",
+      "zone_id": "LAB",
+      "device_ids": [
+        "LAB-PC_BANK-1",
+        "LAB-AC-1",
+        "LAB-AC-2"
+      ],
+      "scenario": "phantom_load",
+      "effect": {
+        "on": true
+      },
+      "best_action": "set_timer",
+      "ok_actions": [
+        "switch_off"
+      ],
+      "clue": {
+        "text": "Server rack runs 24x7; PCs and ACs should be off after 18:00 (server sticker)",
+        "object": "server_sticker"
+      }
+    },
+    {
+      "event_id": "E2",
+      "at": "19:00",
+      "until": "06:00",
+      "zone_id": "STAFF",
+      "device_ids": [
+        "STAFF-AC-1",
+        "STAFF-COOLER-1"
+      ],
+      "scenario": "phantom_load",
+      "effect": {
+        "on": true
+      },
+      "best_action": "set_timer",
+      "ok_actions": [
+        "switch_off"
+      ],
+      "clue": null
+    },
+    {
+      "event_id": "E3",
+      "at": "18:00",
+      "until": "06:00",
+      "zone_id": "STAFF",
+      "device_ids": [
+        "STAFF-FRIDGE-1"
+      ],
+      "scenario": "genuine",
+      "effect": {
+        "on": true
+      },
+      "best_action": "leave_on",
+      "ok_actions": [],
+      "clue": {
+        "text": "Keep staffroom fridge on 24x7 (fridge note)",
+        "object": "fridge_note"
+      }
+    }
+  ]
+}

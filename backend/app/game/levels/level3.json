@@ -1,0 +1,87 @@
+{
+  "night_id": "level3",
+  "level_id": "level3",
+  "title": "Water night",
+  "blurb": "Leaks, drips and a pump that won't stop.",
+  "minutes": 5,
+  "day_type": "weekday",
+  "date": "2026-11-10",
+  "start": "18:00",
+  "end": "06:00",
+  "step_min": 15,
+  "seed": 303,
+  "briefing": [
+    {
+      "speaker": "Facilities head",
+      "text": "Water bills spiked last week. Listen for running cisterns in the washrooms and check the pump room."
+    },
+    {
+      "speaker": "Facilities head",
+      "text": "Plumbing faults need a maintenance report — switching off a cistern won't fix a worn valve."
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "at": "00:00",
+      "until": "06:00",
+      "zone_id": "WASH",
+      "device_ids": [
+        "WASH-CISTERN-1"
+      ],
+      "scenario": "night_leak",
+      "effect": {
+        "on": true,
+        "flow_lpm": 7.5
+      },
+      "best_action": "report_maintenance",
+      "ok_actions": [
+        "switch_off"
+      ],
+      "clue": null
+    },
+    {
+      "event_id": "E2",
+      "at": "01:30",
+      "until": "05:00",
+      "zone_id": "PUMP",
+      "device_ids": [
+        "PUMP-PUMP-1",
+        "PUMP-TANK-1"
+      ],
+      "scenario": "overflow",
+      "effect": {
+        "on": true,
+        "flow_lpm": 120.0
+      },
+      "best_action": "report_maintenance",
+      "ok_actions": [
+        "switch_off"
+      ],
+      "clue": {
+        "text": "Overhead tank fills 05:30-06:30 only (pump schedule)",
+        "object": "pump_schedule"
+      }
+    },
+    {
+      "event_id": "E3",
+      "at": "19:00",
+      "until": "20:00",
+      "zone_id": "WASH",
+      "device_ids": [
+        "WASH-TAP-1"
+      ],
+      "scenario": "genuine",
+      "effect": {
+        "on": true,
+        "flow_lpm": 4.0
+      },
+      "best_action": "leave_on",
+      "ok_actions": [],
+      "clue": {
+        "text": "Evening cleaning crew washes floors 19:00-20:00 (cleaning rota)",
+        "object": "cleaning_rota"
+      }
+    }
+  ]
+}

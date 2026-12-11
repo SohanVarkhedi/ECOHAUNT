@@ -1,0 +1,277 @@
+"""SQLite read/write helpers over data_engine/out/greencampus.db. Owner: Siddharth.
+
+Contract: contracts/schema.sql.
+NEVER read the ground_truth table in this module.
+"""
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+from .config import DB_PATH
+
+
+def _connect(db_path: Path = DB_PATH) -> sqlite3.Connection:
+    if not Path(db_path).exists():
+        raise FileNotFoundError(db_path)
+    con = sqlite3.connect(db_path)
+    con.row_factory = sqlite3.Row
+    return con
+
+
+def get_zones(db_path: Path = DB_PATH) -> list[dict[str, Any]]:
+    """Return zones with nested map rectangle and devices list (matches zones.json)."""
+    with _connect(db_path) as con:
+        z_rows = con.execute(
+            "SELECT zone_id, name, metrics, map_x, map_y, map_w, map_h FROM zones"
+        ).fetchall()
+        d_rows = con.execute(
+            "SELECT device_id, zone_id, kind, label, rated_kw, rated_lpm, always_on FROM devices"
+        ).fetchall()
+
+    devices_by_zone: dict[str, list[dict[str, Any]]] = {}
+    for d in d_rows:
+        devices_by_zone.setdefault(d["zone_id"], []).append(
+            {
+                "device_id": d["device_id"],
+                "kind": d["kind"],
+                "label": d["label"],
+                "rated_kw": float(d["rated_kw"]),
+                "rated_lpm": float(d["rated_lpm"]),
+                "always_on": bool(d["always_on"]),
+            }
+        )
+
+    out: list[dict[str, Any]] = []
+    for z in z_rows:
+        metrics = [m.strip() for m in (z["metrics"] or "").split(",") if m.strip()]
+        out.append(
+            {
+                "zone_id": z["zone_id"],
+                "name": z["name"],
+                "metrics": metrics,
+                "map": {
+                    "x": int(z["map_x"] or 0),
+                    "y": int(z["map_y"] or 0),
+                    "w": int(z["map_w"] or 0),
+                    "h": int(z["map_h"] or 0),
+                },
+                "devices": devices_by_zone.get(z["zone_id"], []),
+            }
+        )
+    if not out:
+        raise FileNotFoundError("zones table is empty")
+    return out
+
+
+def get_readings_df(
+    zone_id: str,
+    metric: str,
+    start: str | None = None,
+    end: str | None = None,
+    db_path: Path = DB_PATH,
+) -> pd.DataFrame:
+    """Read raw readings for a zone x metric into a DataFrame for Detector.score_frame."""
+    clauses = ["zone_id = ?", "metric = ?"]
+    params: list[Any] = [zone_id, metric]
+    if start:
+        clauses.append("ts >= ?")
+        params.append(start)
+    if end:
+        clauses.append("ts <= ?")
+        params.append(end)
+
+    sql = (
+        "SELECT ts, zone_id, metric, value, occupancy, occupied, scheduled, "
+        "day_type, hour, outdoor_temp_c "
+        f"FROM readings WHERE {' AND '.join(clauses)} ORDER BY ts ASC"
+    )
+    with _connect(db_path) as con:
+        df = pd.read_sql_query(sql, con, params=params)
+    return df
+
+
+def get_anomaly_map(
+    zone_id: str,
+    metric: str,
+    db_path: Path = DB_PATH,
+) -> dict[str, str]:
+    """Return {ts: anomaly_id} for a zone x metric."""
+    with _connect(db_path) as con:
+        rows = con.execute(
+            "SELECT ts, anomaly_id FROM anomalies WHERE zone_id = ? AND metric = ?",
+            (zone_id, metric),
+        ).fetchall()
+    return {r["ts"]: r["anomaly_id"] for r in rows}
+
+
+def get_anomalies(
+    zone_id: str | None = None,
+    since: str | None = None,
+    db_path: Path = DB_PATH,
+) -> list[dict[str, Any]]:
+    """Return anomalies newest first (matches anomalies.json)."""
+    clauses: list[str] = []
+    params: list[Any] = []
+    if zone_id:
+        clauses.append("zone_id = ?")
+        params.append(zone_id)
+    if since:
+        clauses.append("ts >= ?")
+        params.append(since)
+
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    sql = (
+        "SELECT anomaly_id, ts, zone_id, metric, actual, expected, robust_z, "
+        "iforest, confidence, label, explanation, acknowledged "
+        f"FROM anomalies {where} ORDER BY ts DESC, anomaly_id DESC"
+    )
+    with _connect(db_path) as con:
+        rows = con.execute(sql, params).fetchall()
+
+    return [
+        {
+            "anomaly_id": r["anomaly_id"],
+            "ts": r["ts"],
+            "zone_id": r["zone_id"],
+            "metric": r["metric"],
+            "actual": float(r["actual"]),
+            "expected": float(r["expected"]),
+            "robust_z": float(r["robust_z"]),
+            "iforest": bool(r["iforest"]),
+            "confidence": r["confidence"],
+            "label": r["label"],
+            "explanation": r["explanation"],
+            "acknowledged": bool(r["acknowledged"]),
+        }
+        for r in rows
+    ]
+
+
+def upsert_anomalies(rows: list[dict[str, Any]], db_path: Path = DB_PATH) -> int:
+    """Write anomalies into the anomalies table (only used when Sohan's make eval hasn't run)."""
+    if not rows:
+        return 0
+    with _connect(db_path) as con:
+        con.executemany(
+            """
+            INSERT OR REPLACE INTO anomalies
+            (anomaly_id, ts, zone_id, metric, actual, expected, robust_z,
+             iforest, confidence, label, explanation, acknowledged)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (
+                    r["anomaly_id"],
+                    r["ts"],
+                    r["zone_id"],
+                    r["metric"],
+                    float(r["actual"]),
+                    float(r["expected"]),
+                    float(r["robust_z"]),
+                    1 if r.get("iforest") else 0,
+                    r["confidence"],
+                    r["label"],
+                    r["explanation"],
+                    1 if r.get("acknowledged") else 0,
+                )
+                for r in rows
+            ],
+        )
+        con.commit()
+    return len(rows)
+
+
+def insert_decision(decision: dict[str, Any], db_path: Path = DB_PATH) -> bool:
+    """Insert one player action row into decisions. Returns False if DB does not exist yet."""
+    if not Path(db_path).exists():
+        return False
+    with _connect(db_path) as con:
+        con.execute(
+            """
+            INSERT INTO decisions
+            (session_id, player, mode, night_id, clock, zone_id, device_id,
+             action, result, points, kwh_saved, l_saved, inr_saved)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                decision["session_id"],
+                decision["player"],
+                decision["mode"],
+                decision["night_id"],
+                decision["clock"],
+                decision["zone_id"],
+                decision["device_id"],
+                decision["action"],
+                decision["result"],
+                float(decision["points"]),
+                float(decision.get("kwh_saved", 0.0)),
+                float(decision.get("l_saved", 0.0)),
+                float(decision.get("inr_saved", 0.0)),
+            ),
+        )
+        con.commit()
+    return True
+
+
+def get_leaderboard(
+    night_id: str | None = None,
+    db_path: Path = DB_PATH,
+) -> list[dict[str, Any]]:
+    """Aggregate decisions per session/player for /api/leaderboard."""
+    clauses = []
+    params: list[Any] = []
+    if night_id:
+        clauses.append("night_id = ?")
+        params.append(night_id)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    sql = (
+        "SELECT player, mode, ROUND(SUM(points), 2) AS points, "
+        "ROUND(SUM(inr_saved), 2) AS inr_saved "
+        f"FROM decisions {where} "
+        "GROUP BY session_id, player, mode "
+        "ORDER BY points DESC, inr_saved DESC LIMIT 20"
+    )
+    with _connect(db_path) as con:
+        rows = con.execute(sql, params).fetchall()
+    if not rows:
+        raise FileNotFoundError("no decisions recorded yet")
+    return [
+        {
+            "player": r["player"],
+            "points": float(r["points"]),
+            "inr_saved": float(r["inr_saved"]),
+            "mode": r["mode"],
+        }
+        for r in rows
+    ]
+
+
+def get_latest_day_readings(db_path: Path = DB_PATH) -> tuple[str, pd.DataFrame]:
+    """Return (latest_ts, DataFrame of readings on that latest calendar date)."""
+    with _connect(db_path) as con:
+        row = con.execute("SELECT MAX(ts) AS max_ts FROM readings").fetchone()
+        if not row or not row["max_ts"]:
+            raise FileNotFoundError("readings table is empty")
+        max_ts = str(row["max_ts"])
+        day_prefix = max_ts[:10]
+        df = pd.read_sql_query(
+            "SELECT ts, zone_id, metric, value, occupancy, occupied, scheduled, "
+            "day_type, hour, outdoor_temp_c "
+            "FROM readings WHERE ts LIKE ? ORDER BY ts ASC",
+            con,
+            params=[f"{day_prefix}%"],
+        )
+    return max_ts, df
+
+
+def get_warden_savings_total(db_path: Path = DB_PATH) -> float:
+    """Return total INR saved by wardens across recorded decisions."""
+    if not Path(db_path).exists():
+        return 0.0
+    with _connect(db_path) as con:
+        row = con.execute("SELECT COALESCE(SUM(inr_saved), 0.0) AS total FROM decisions").fetchone()
+    return float(row["total"]) if row else 0.0

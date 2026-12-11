@@ -1,0 +1,106 @@
+{
+  "night_id": "level4",
+  "level_id": "level4",
+  "title": "Is it really waste?",
+  "blurb": "Rehearsals, servers and a slowly failing AC.",
+  "minutes": 6,
+  "day_type": "weekday",
+  "date": "2026-11-12",
+  "start": "18:00",
+  "end": "06:00",
+  "step_min": 15,
+  "seed": 404,
+  "briefing": [
+    {
+      "speaker": "Facilities head",
+      "text": "Busy evening on campus: drama club is in the auditorium early, and Classroom 1A's old AC has been drawing extra power."
+    },
+    {
+      "speaker": "Facilities head",
+      "text": "Read the booking sheet and server sticker before pulling switches. Don't cut power to genuine activities."
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "at": "18:00",
+      "until": "20:30",
+      "zone_id": "AUDI",
+      "device_ids": [
+        "AUDI-STAGE-1",
+        "AUDI-SOUND-1"
+      ],
+      "scenario": "genuine",
+      "effect": {
+        "on": true
+      },
+      "best_action": "leave_on",
+      "ok_actions": [],
+      "clue": {
+        "text": "Drama rehearsal booked 18:00-20:30 (booking sheet)",
+        "object": "booking_sheet_audi"
+      }
+    },
+    {
+      "event_id": "E2",
+      "at": "20:45",
+      "until": "06:00",
+      "zone_id": "AUDI",
+      "device_ids": [
+        "AUDI-AC-1",
+        "AUDI-STAGE-1"
+      ],
+      "scenario": "empty_but_powered",
+      "effect": {
+        "on": true
+      },
+      "best_action": "switch_off",
+      "ok_actions": [
+        "set_timer"
+      ],
+      "clue": {
+        "text": "Booking ended at 20:30; hall should be empty now (booking sheet)",
+        "object": "booking_sheet_audi"
+      }
+    },
+    {
+      "event_id": "E3",
+      "at": "19:30",
+      "until": "06:00",
+      "zone_id": "C1A",
+      "device_ids": [
+        "C1A-AC-1"
+      ],
+      "scenario": "drift",
+      "effect": {
+        "on": true,
+        "kw_mult": 1.45
+      },
+      "best_action": "report_maintenance",
+      "ok_actions": [
+        "switch_off",
+        "set_timer"
+      ],
+      "clue": null
+    },
+    {
+      "event_id": "E4",
+      "at": "18:00",
+      "until": "06:00",
+      "zone_id": "LAB",
+      "device_ids": [
+        "LAB-SERVER-1"
+      ],
+      "scenario": "genuine",
+      "effect": {
+        "on": true
+      },
+      "best_action": "leave_on",
+      "ok_actions": [],
+      "clue": {
+        "text": "Nightly backup server must remain on 24x7 (server sticker)",
+        "object": "server_sticker"
+      }
+    }
+  ]
+}

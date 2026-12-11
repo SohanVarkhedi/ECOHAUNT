@@ -4,7 +4,7 @@ Everything that crosses a folder boundary is defined here. **Change this file on
 `contract-change` PR approved by both other teammates.** Examples of every shape live in
 `contracts/fixtures/`, and `make check` verifies them.
 
-Version: `1.1` (bump the minor number on every contract change and note it at the bottom).
+Version: `1.2` (bump the minor number on every contract change and note it at the bottom).
 
 ---
 
@@ -161,6 +161,8 @@ All JSON. Fixture file for each response in brackets.
 | POST | `/api/sessions` body `{"level_id":"level1"}` or `{"seed":42}`, plus `"mode":"rookie"|"assisted"|"ghost"`, `"player":"name"` | `{"session_id","night"}` [`session_created.json`] |
 | GET | `/api/join` | `{"url": "http://192.168.x.x:8000/", "qr_svg": "<svg ...>"}` for phones on the hotspot [`join.json`] |
 | GET | `/api/leaderboard?night_id=` | `[{"player","points","inr_saved","mode"}]` [`leaderboard.json`] |
+| GET | `/api/results/comparison?night_id=level1` | Night waste/savings comparison: nobody on duty, rookie human, assisted human, AI warden [`results_comparison.json`] |
+| GET | `/api/results/detection` | Merged detector scorecard (`scenarios`, `false_alarms_per_week`) + `model_card` `per_zone` accuracy [`results_detection.json`] |
 
 ## 5. WebSocket messages
 
@@ -206,3 +208,4 @@ Server → client: `{"type":"feed", ...}` [`ws_feed.json`] and `{"type":"zone_up
 
 - 1.0 — initial contracts (hour 0), including clue objects, savings_range and /api/join.
 - 1.1 — train/serve split: Detector moves to data_engine/models (Sohan), World/rules/levels to backend/app/game (Siddharth); physics.zone_reading; /api/model-card; tick.ghost; World tick adds day_type, hour, outdoor_temp_c.
+- 1.2 — results dashboard endpoints: `/api/results/comparison?night_id=` and `/api/results/detection`.

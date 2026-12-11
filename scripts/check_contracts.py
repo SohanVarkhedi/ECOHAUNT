@@ -41,6 +41,8 @@ REQUIRED = {
     "ws_zone_update.json": ["type", "zone_id", "status", "ratio"],
     "join.json": ["url", "qr_svg"],
     "model_card.json": ["version", "trained_at", "baseline", "robust_z", "iforest", "cusum"],
+    "results_comparison.json": ["night_id", "title", "entries"],
+    "results_detection.json": ["model_version", "baseline_model", "false_alarms_per_week", "scenarios", "per_zone"],
 }
 EVENT_KEYS = ["event_id", "at", "until", "zone_id", "device_ids", "scenario", "effect", "best_action", "ok_actions", "clue"]
 

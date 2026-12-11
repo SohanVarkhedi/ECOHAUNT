@@ -1,0 +1,46 @@
+{
+  "night_id": "level1",
+  "title": "First shift",
+  "entries": [
+    {
+      "key": "nobody",
+      "label": "Nobody on duty",
+      "source": "baseline",
+      "inr_wasted": 50.59,
+      "kwh_wasted": 6.93,
+      "l_wasted": 0.0,
+      "inr_saved": 0.0,
+      "points": 0.0
+    },
+    {
+      "key": "rookie",
+      "label": "Rookie human",
+      "source": "simulated",
+      "inr_wasted": 25.3,
+      "kwh_wasted": 3.47,
+      "l_wasted": 0.0,
+      "inr_saved": 25.29,
+      "points": 1.6
+    },
+    {
+      "key": "assisted",
+      "label": "Assisted human",
+      "source": "decisions",
+      "inr_wasted": 2.41,
+      "kwh_wasted": 0.33,
+      "l_wasted": 0.0,
+      "inr_saved": 48.18,
+      "points": 2.0
+    },
+    {
+      "key": "ai_warden",
+      "label": "AI warden",
+      "source": "simulated",
+      "inr_wasted": 1.2,
+      "kwh_wasted": 0.16,
+      "l_wasted": 0.0,
+      "inr_saved": 49.39,
+      "points": 2.0
+    }
+  ]
+}

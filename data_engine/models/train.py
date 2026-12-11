@@ -1,6 +1,6 @@
-"""make train. Owner: Sohan. Fits baseline (median), robust z stats; writes
-data_engine/out/models/* and model_card.json (shape: contracts/fixtures/model_card.json).
-Isolation Forest and CUSUM are wired in a later step; marked enabled: false until then."""
+"""make train. Owner: Sohan. Fits the GBR baseline (+ median fallback), robust z stats,
+Isolation Forest, CUSUM; writes data_engine/out/models/* and model_card.json
+(shape: contracts/fixtures/model_card.json)."""
 import json
 import sqlite3
 from datetime import datetime, timezone
@@ -9,8 +9,9 @@ import numpy as np
 import pandas as pd
 
 from .. import DB_PATH, MODELS
+from ..features import make_features
 from ..simulate import START_DATE
-from . import baseline, robust
+from . import baseline, cusum, iforest, robust
 
 SEED = 42
 TRAIN_WEEKS = (1, 6)
@@ -27,7 +28,8 @@ def _load_readings() -> pd.DataFrame:
 
 
 def _per_zone_metrics(valid_scored: pd.DataFrame) -> list:
-    """Hourly totals of weeks 7-8 per zone x metric: cv_rmse, nmbe, r2, passes_g14."""
+    """Hourly totals of weeks 7-8 per zone x metric (using the GBR predictions already in
+    valid_scored): cv_rmse, nmbe, r2, passes_g14."""
     hourly = (valid_scored.assign(date=valid_scored["ts_dt"].dt.date)
               .groupby(["zone_id", "metric", "date", "hour"])
               .agg(value=("value", "sum"), expected=("expected", "sum")).reset_index())
@@ -50,31 +52,51 @@ def _per_zone_metrics(valid_scored: pd.DataFrame) -> list:
 
 def run() -> None:
     df = _load_readings()
-    train = df[df["week"].between(*TRAIN_WEEKS)]
-    valid = df[df["week"].between(*VALID_WEEKS)].copy()
+    train = df[df["week"].between(*TRAIN_WEEKS)].copy()
 
+    # median fallback (used when a GBR model file is missing for a metric)
     baseline_data = baseline.fit(train)
     baseline.save(baseline_data, MODELS)
 
-    valid["expected"] = baseline.predict(valid, baseline_data)
-    valid["residual"] = valid["value"] - valid["expected"]
+    # GBR: the main model
+    gbr_models = baseline.fit_gbr(train)
+    baseline.save_gbr(gbr_models, MODELS)
+
+    # expected/residual for the whole history, from the GBR baseline
+    df["expected"] = baseline.predict_gbr(df, gbr_models)
+    df["residual"] = df["value"] - df["expected"]
+    train = df[df["week"].between(*TRAIN_WEEKS)].copy()
+    valid = df[df["week"].between(*VALID_WEEKS)].copy()
+
     robust_rows = robust.fit(valid)
     robust.save(robust_rows, MODELS)
 
-    per_zone = _per_zone_metrics(valid)
+    iforest_models = iforest.fit(train)
+    iforest.save(iforest_models, MODELS)
 
-    version = f"median-v1-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+    cusum_stats = cusum.fit(train, df)
+    cusum.save(cusum_stats, MODELS)
+
+    per_zone = _per_zone_metrics(valid)
+    features_list = list(make_features(df.iloc[:1]).columns)
+
+    version = f"gbr-v1-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
     card = {
         "version": version,
         "trained_at": datetime.now(timezone.utc).isoformat(),
         "train_weeks": list(TRAIN_WEEKS),
         "valid_weeks": list(VALID_WEEKS),
         "seed": SEED,
-        "baseline": {"model": "median", "per_zone": per_zone},
+        "baseline": {
+            "model": "HistGradientBoostingRegressor",
+            "fallback": "median zone x metric x day_class x hour x active",
+            "features": features_list,
+            "per_zone": per_zone,
+        },
         "robust_z": {"threshold": robust.Z_THRESHOLD,
                      "persist": {"energy": robust.PERSIST_ENERGY, "water_night": robust.PERSIST_WATER_NIGHT}},
-        "iforest": {"enabled": False},
-        "cusum": {"enabled": False},
+        "iforest": {"n_estimators": iforest.N_ESTIMATORS, "contamination": iforest.CONTAMINATION},
+        "cusum": {"k": cusum.K, "h": cusum.H},
     }
     MODELS.mkdir(parents=True, exist_ok=True)
     (MODELS / "model_card.json").write_text(json.dumps(card, indent=2))

@@ -206,7 +206,16 @@ def run() -> None:
         text = explanations[inc["label"]].format(
             zone=inc["zone_id"], actual=round(inc["actual_total"], 2), expected=round(inc["expected_total"], 2),
             unit=unit, start=inc["start"][-5:], end=inc["end"][-5:])
-        anomalies.append({"anomaly_id": f"A{i:04d}", "explanation": text, "acknowledged": False, **inc})
+        anomalies.append({
+            "anomaly_id": f"A{i:04d}",
+            # ts/actual/expected: backend/ (Siddharth) reads these per-anomaly, singular, so an
+            # incident is represented by its start and its totals -- kept alongside start/end/
+            # excess (the incident fields from CONTRACTS.md v1.3's anomalies.json) for the
+            # grouping step 4b asked for, without breaking the existing per-interval contract.
+            "ts": inc["start"], "actual": inc["actual_total"], "expected": inc["expected_total"],
+            "robust_z": inc["robust_z_max"],
+            "explanation": text, "acknowledged": False, **inc,
+        })
     (OUT / "anomalies.json").write_text(json.dumps(anomalies, indent=2))
 
     print(f"scorecard: {len(scenarios)} scenarios, {len(fa)} false alarms; "

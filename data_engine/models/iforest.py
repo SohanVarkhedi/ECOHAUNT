@@ -20,6 +20,9 @@ from .. import MODELS
 
 N_ESTIMATORS = 200
 CONTAMINATION = 0.02
+MAX_SAMPLES = 1.0  # default (256) is a small, noisy subsample per tree; our data is small enough
+                   # (<30k rows/metric) to give every tree the full set, which is far less sensitive
+                   # to which few hundred rows a given tree happened to draw near the decision boundary
 RANDOM_STATE = 42
 EPS = 1e-6
 METRICS = ["energy", "water"]
@@ -55,7 +58,7 @@ def fit(df: pd.DataFrame, robust_rows: list) -> dict:
         if sub.empty:
             continue
         model = IsolationForest(n_estimators=N_ESTIMATORS, contamination=CONTAMINATION,
-                                 random_state=RANDOM_STATE)
+                                 max_samples=MAX_SAMPLES, random_state=RANDOM_STATE)
         model.fit(_features(sub, scale_map))
         models[metric] = model
     return models

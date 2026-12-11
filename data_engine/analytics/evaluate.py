@@ -31,6 +31,20 @@ def _episodes(g: pd.DataFrame):
     return g.groupby(gap.cumsum())
 
 
+def _day_level_scenario(scenario: str, scored: pd.DataFrame, gt_scenario: pd.DataFrame) -> dict:
+    """For a scenario the detector emits as one alert per zone x metric x day (drift), recall
+    over individual 15-min intervals would be near-zero by design; grade day-by-day instead."""
+    g = gt_scenario.assign(_date=gt_scenario["ts"].str.slice(0, 10))
+    gt_days = pd.MultiIndex.from_frame(g[["zone_id", "metric", "_date"]].drop_duplicates())
+    s = scored.assign(_date=scored["ts"].str.slice(0, 10))
+    flagged_days = pd.MultiIndex.from_frame(
+        s[s["label"] == scenario][["zone_id", "metric", "_date"]].drop_duplicates())
+    recall = float(gt_days.isin(flagged_days).mean()) if len(gt_days) else 0.0
+    precision = float(flagged_days.isin(gt_days).mean()) if len(flagged_days) else (0.0 if recall > 0 else None)
+    return {"scenario": scenario, "precision": None if precision is None else round(precision, 4),
+            "recall": round(recall, 4), "median_delay_steps": None}
+
+
 def _scenario_table(scored: pd.DataFrame, gt: pd.DataFrame) -> list:
     scored_key = scored.set_index(["ts", "zone_id", "metric"])
     flagged_all = scored[scored["flag"]]
@@ -38,6 +52,9 @@ def _scenario_table(scored: pd.DataFrame, gt: pd.DataFrame) -> list:
     for scenario in SCENARIOS:
         g = gt[gt["scenario"] == scenario]
         if g.empty:
+            continue
+        if scenario == "drift":  # emitted one alert per zone x metric x day, not per interval
+            rows.append(_day_level_scenario(scenario, scored, g))
             continue
         idx = pd.MultiIndex.from_frame(g[["ts", "zone_id", "metric"]])
         flagged = scored_key.reindex(idx)["flag"].fillna(False).to_numpy()
@@ -62,6 +79,32 @@ def _scenario_table(scored: pd.DataFrame, gt: pd.DataFrame) -> list:
 
         rows.append({"scenario": scenario, "precision": None if precision is None else round(precision, 4),
                      "recall": round(recall, 4), "median_delay_steps": median_delay})
+    return rows
+
+
+def _incidents(scored: pd.DataFrame) -> list:
+    """Group consecutive flagged intervals (same zone x metric x label, gap <= 1 interval, i.e.
+    <= 30 min between them) into incidents: start, end, excess, label. anomalies.json lists
+    these, not raw per-interval rows."""
+    flagged = scored[scored["flag"] & scored["label"].notna()].sort_values("ts").copy()
+    flagged["_ts_dt"] = pd.to_datetime(flagged["ts"])
+    rows = []
+    for (zone_id, metric, label), g in flagged.groupby(["zone_id", "metric", "label"], sort=False):
+        g = g.sort_values("_ts_dt")
+        gap = g["_ts_dt"].diff() > pd.Timedelta(minutes=30)
+        for _, ep in g.groupby(gap.cumsum()):
+            excess = float((ep["value"] - ep["expected"]).clip(lower=0).sum())
+            rows.append({
+                "zone_id": zone_id, "metric": metric, "label": label,
+                "start": ep["ts"].iat[0], "end": ep["ts"].iat[-1], "n_intervals": len(ep),
+                "actual_total": round(float(ep["value"].sum()), 4),
+                "expected_total": round(float(ep["expected"].sum()), 4),
+                "excess": round(excess, 4),
+                "robust_z_max": round(float(ep["robust_z"].max()), 4),
+                "iforest": bool(ep["iforest_flag"].any()),
+                "confidence": "high" if (ep["confidence"] == "high").any() else "review",
+            })
+    rows.sort(key=lambda r: r["start"])
     return rows
 
 
@@ -99,9 +142,12 @@ def _ablation(df: pd.DataFrame, valid: pd.DataFrame, gt: pd.DataFrame, baseline_
             g = gt[gt["scenario"] == scenario]
             if g.empty:
                 continue
-            idx = pd.MultiIndex.from_frame(g[["ts", "zone_id", "metric"]])
-            scored_key = scored.set_index(["ts", "zone_id", "metric"])
-            recall = float(scored_key.reindex(idx)["flag"].fillna(False).mean())
+            if scenario == "drift":  # one alert per zone x metric x day, not per interval
+                recall = _day_level_scenario(scenario, scored, g)["recall"]
+            else:
+                idx = pd.MultiIndex.from_frame(g[["ts", "zone_id", "metric"]])
+                scored_key = scored.set_index(["ts", "zone_id", "metric"])
+                recall = float(scored_key.reindex(idx)["flag"].fillna(False).mean())
             scenario_recall.append({"scenario": scenario, "recall": round(recall, 4)})
         false_alarms = len(_false_alarms(scored, gt))
         out.append({"variant": name, "scenarios": scenario_recall, "false_alarms": false_alarms})
@@ -145,32 +191,26 @@ def run() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "scorecard.json").write_text(json.dumps(scorecard, indent=2))
 
-    anomalies = []
-    flagged = scored[scored["flag"]].sort_values("ts")
     explanations = {
-        "phantom_load": "{zone} drew {actual} {unit} at {time} with nobody inside; expected {expected}.",
-        "empty_but_powered": "{zone} drew {actual} {unit} at {time} during scheduled hours with nobody inside; expected {expected}.",
-        "night_leak": "{zone} used {actual} {unit} in 15 min at {time}, expected {expected}. Sustained flow at night usually means a running fixture.",
-        "overflow": "{zone} used {actual} {unit} in 15 min at {time}, expected {expected}. A short spike like this usually means a stuck inlet.",
-        "drift": "{zone} has been drawing a little more than usual for several days running, expected {expected}.",
-        "unusual": "{zone} drew {actual} {unit} at {time}; expected {expected}.",
+        "phantom_load": "{zone} drew {actual} {unit} from {start} to {end} with nobody inside; expected {expected}.",
+        "empty_but_powered": "{zone} drew {actual} {unit} from {start} to {end} with nobody inside, at a load close to its usual occupied-hours level; expected {expected}.",
+        "night_leak": "{zone} used {actual} {unit} from {start} to {end}, expected {expected}. Sustained flow at night usually means a running fixture.",
+        "overflow": "{zone} used {actual} {unit} from {start} to {end}, expected {expected}. A short spike like this usually means a stuck inlet.",
+        "drift": "{zone} has been drawing more than usual on {start}; expected {expected}.",
+        "unusual": "{zone} used {actual} {unit} from {start} to {end}; expected {expected}.",
     }
-    for i, row in enumerate(flagged.itertuples(), start=1):
-        unit = "kWh" if row.metric == "energy" else "L"
-        label = row.label or "unusual"
-        text = explanations[label].format(
-            zone=row.zone_id, actual=round(row.value, 2), expected=round(row.expected, 2),
-            unit=unit, time=row.ts[-5:])
-        anomalies.append({
-            "anomaly_id": f"A{i:04d}", "ts": row.ts, "zone_id": row.zone_id, "metric": row.metric,
-            "actual": round(float(row.value), 4), "expected": round(float(row.expected), 4),
-            "robust_z": round(float(row.robust_z), 4), "iforest": bool(row.iforest_flag),
-            "confidence": row.confidence, "label": label, "explanation": text, "acknowledged": False,
-        })
+    incidents = _incidents(scored)
+    anomalies = []
+    for i, inc in enumerate(incidents, start=1):
+        unit = "kWh" if inc["metric"] == "energy" else "L"
+        text = explanations[inc["label"]].format(
+            zone=inc["zone_id"], actual=round(inc["actual_total"], 2), expected=round(inc["expected_total"], 2),
+            unit=unit, start=inc["start"][-5:], end=inc["end"][-5:])
+        anomalies.append({"anomaly_id": f"A{i:04d}", "explanation": text, "acknowledged": False, **inc})
     (OUT / "anomalies.json").write_text(json.dumps(anomalies, indent=2))
 
     print(f"scorecard: {len(scenarios)} scenarios, {len(fa)} false alarms; "
-          f"anomalies: {len(anomalies)}")
+          f"anomalies (incidents): {len(anomalies)}")
 
 
 if __name__ == "__main__":

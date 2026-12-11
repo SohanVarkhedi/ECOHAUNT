@@ -71,7 +71,15 @@ def run() -> None:
     robust_rows = robust.fit(valid)
     robust.save(robust_rows, MODELS)
 
-    iforest_models = iforest.fit(train)
+    # z_flag/active for the whole history: iforest trains on them, cusum masks intervals the
+    # robust z-score already flagged out of its daily sums (see cusum._daily_residuals).
+    df["robust_z"] = robust.compute_z(df, robust_rows)
+    df["z_flag"] = df["robust_z"] > robust.Z_THRESHOLD
+    df["active"] = baseline.active_col(df)
+    train = df[df["week"].between(*TRAIN_WEEKS)].copy()
+    valid = df[df["week"].between(*VALID_WEEKS)].copy()
+
+    iforest_models = iforest.fit(train, robust_rows)
     iforest.save(iforest_models, MODELS)
 
     cusum_stats = cusum.fit(train, df)

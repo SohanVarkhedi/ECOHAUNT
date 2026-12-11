@@ -16,14 +16,19 @@ from . import baseline, cusum, iforest, robust
 Z_THRESHOLD = robust.Z_THRESHOLD
 
 
-def _label(flag, metric, occupancy, scheduled, hour, value, expected, run):
+def _label(flag, metric, occupancy, scheduled, hour, value, expected, run, typical_occupied):
+    """typical_occupied: this zone's typical occupied-hours expected value (robust stats'
+    active=1 median_expected, from the training baseline -- never ground_truth). While
+    unoccupied, a load that's still at least half of that -- a device that would normally only
+    run with people there, left running -- is empty_but_powered; a smaller leftover load
+    (standby/phantom draw) is phantom_load."""
     if not flag:
         return None
     if metric == "energy":
-        if occupancy == 0 and not scheduled:
+        if occupancy == 0:
+            if typical_occupied and value >= 0.5 * typical_occupied:
+                return "empty_but_powered"
             return "phantom_load"
-        if occupancy == 0 and scheduled:
-            return "empty_but_powered"
         return "unusual"
     # water
     if 0 <= hour <= 4 and run >= 4:
@@ -37,6 +42,12 @@ def _confidence(flag, iforest_flag):
     if not flag:
         return None
     return "high" if iforest_flag else "review"
+
+
+def _typical_occupied_map(robust_rows: list) -> dict:
+    """(zone_id, metric) -> active=1's median_expected (robust stats, fit on the training
+    baseline's residuals) -- the "typical occupied-hours expected" _label needs."""
+    return {(r["zone_id"], r["metric"]): r["median_expected"] for r in (robust_rows or []) if r["active"] == 1}
 
 
 def _process_group(sub: pd.DataFrame) -> pd.DataFrame:
@@ -98,14 +109,17 @@ class _Stream:
 
         iforest_flag = False
         if flag and metric in det.iforest_models:
-            iforest_row = {"metric": metric, "value": value, "expected": expected, "residual": residual,
-                            "occupancy": occupancy, "hour": hour, "scheduled": int(bool(scheduled))}
-            iforest_flag, _score = iforest.score_one(det.iforest_models, iforest_row)
+            iforest_row = {"zone_id": zone_id, "metric": metric, "value": value, "expected": expected,
+                            "residual": residual, "robust_z": robust_z, "hour": hour, "active": active,
+                            "day_type": day_type}
+            iforest_flag, _score = iforest.score_one(det.iforest_models, iforest_row, det.robust_rows)
 
+        typical_occupied = det.typical_occupied.get((zone_id, metric))
         return {"expected": round(float(expected), 4), "residual": round(float(residual), 4),
                 "robust_z": round(float(robust_z), 4), "iforest": iforest_flag, "flag": flag,
                 "new_alert": new_alert, "confidence": _confidence(flag, iforest_flag),
-                "label": _label(flag, metric, occupancy, scheduled, hour, value, expected, st["run"])}
+                "label": _label(flag, metric, occupancy, scheduled, hour, value, expected, st["run"],
+                                 typical_occupied)}
 
 
 class Detector:
@@ -119,6 +133,7 @@ class Detector:
         self.gbr_models = gbr_models or {}
         self.iforest_models = iforest_models or {}
         self.cusum_stats = cusum_stats
+        self.typical_occupied = _typical_occupied_map(robust_rows)
 
     @classmethod
     def load(cls, path=MODELS) -> "Detector":
@@ -163,12 +178,13 @@ class Detector:
         out["residual"] = out["value"] - out["expected"]
         out["robust_z"] = robust.compute_z(out, self.robust_rows)
         out["z_flag"] = out["robust_z"] > Z_THRESHOLD
+        out["active"] = baseline.active_col(out)
 
         parts = [_process_group(sub) for _, sub in out.groupby(["zone_id", "metric"], sort=False)]
         out = pd.concat(parts).sort_index()
 
         if self.iforest_models:
-            iforest_flag, iforest_score = iforest.score(out, self.iforest_models)
+            iforest_flag, iforest_score = iforest.score(out, self.iforest_models, self.robust_rows)
         else:
             iforest_flag = pd.Series(False, index=out.index)
             iforest_score = pd.Series(0.0, index=out.index)
@@ -178,16 +194,16 @@ class Detector:
 
         out["confidence"] = [_confidence(f, i) for f, i in zip(out["flag"], out["iforest_flag"])]
         out["label"] = [
-            _label(f, m, occ, sch, h, v, e, r)
-            for f, m, occ, sch, h, v, e, r in zip(
+            _label(f, m, occ, sch, h, v, e, r, self.typical_occupied.get((z, m)))
+            for f, m, occ, sch, h, v, e, r, z in zip(
                 out["flag"], out["metric"], out["occupancy"], out["scheduled"],
-                out["hour"], out["value"], out["expected"], out["_run"])
+                out["hour"], out["value"], out["expected"], out["_run"], out["zone_id"])
         ]
 
         if self.cusum_stats is not None:
             out = self._apply_drift_overlay(out)
 
-        return out.drop(columns=["_run"])
+        return out.drop(columns=["_run", "active"])
 
     def _apply_drift_overlay(self, out: pd.DataFrame) -> pd.DataFrame:
         alarm_map = cusum.alarm_dates(self.cusum_stats)
@@ -197,7 +213,6 @@ class Detector:
         alarm_df = pd.DataFrame(rows).assign(_in_alarm=True)
         out = out.copy()
         out["_date"] = out["ts"].str.slice(0, 10)
-        out["_active"] = baseline.active_col(out)
         out = out.merge(alarm_df, on=["zone_id", "metric", "_date"], how="left")
         out["_in_alarm"] = out["_in_alarm"].eq(True)  # NaN (no alarm row merged) compares False
 
@@ -206,16 +221,20 @@ class Detector:
         # would otherwise look nominally positive. Read "> 0" as above that group's own normal
         # level -- a reading excess beyond its usual bias, not just a biased baseline's noise.
         stats_df = pd.DataFrame(self.robust_rows)[["zone_id", "metric", "active", "median_r"]]
-        out = out.merge(stats_df, left_on=["zone_id", "metric", "_active"],
-                         right_on=["zone_id", "metric", "active"], how="left")
+        out = out.merge(stats_df, on=["zone_id", "metric", "active"], how="left", suffixes=("", "_stat"))
         out["median_r"] = out["median_r"].fillna(0.0)
 
-        drift_mask = (out["_in_alarm"] & out["label"].isna() & (out["residual"] > out["median_r"])
-                      & (out["_active"] == 1))
+        eligible = (out["_in_alarm"] & out["label"].isna() & (out["residual"] > out["median_r"])
+                    & (out["active"] == 1))
+        # One alert per zone x metric x day, not one per active interval: pick the day's earliest
+        # eligible interval as that day's single drift incident.
+        first_per_day = (out[eligible].sort_values("ts")
+                          .groupby(["zone_id", "metric", "_date"]).head(1).index)
+        drift_mask = out.index.isin(first_per_day)
         out.loc[drift_mask, "flag"] = True
         out.loc[drift_mask, "label"] = "drift"
         out.loc[drift_mask, "confidence"] = "review"
-        return out.drop(columns=["_date", "_active", "_in_alarm", "active", "median_r"])
+        return out.drop(columns=["_date", "_in_alarm", "median_r"])
 
     def stream(self) -> _Stream:
         return _Stream(self)

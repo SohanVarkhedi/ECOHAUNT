@@ -38,14 +38,15 @@ def _pct(x: np.ndarray) -> dict:
 
 
 def savings_range(anomaly: dict, n: int = 10000, seed: int = 42) -> dict:
-    """anomaly: one row like data_engine/out/anomalies.json's entries (needs metric, actual,
-    expected, label). Estimated annual savings if this kind of issue, at this excess, recurs and
-    gets fixed at the rates in config/school.yaml's assumptions -- "estimated", not measured."""
+    """anomaly: one incident like data_engine/out/anomalies.json's entries (needs metric,
+    excess, label; "excess" is that incident's own observed total, used here as a stand-in for
+    its daily recurrence rate). Estimated annual savings if this kind of issue recurs and gets
+    fixed at the rates in config/school.yaml's assumptions -- "estimated", not measured."""
     a = _assumptions()
     rng = np.random.default_rng(seed)
     label = anomaly.get("label") or "unusual"
     metric = anomaly["metric"]
-    excess = max(0.0, anomaly["actual"] - anomaly["expected"])
+    excess = max(0.0, anomaly.get("excess", anomaly.get("actual", 0) - anomaly.get("expected", 0)))
 
     duration = _sample(rng, a["duration_until_fixed_days"].get(label, a["duration_until_fixed_days"]["unusual"]), n)
     recurrence = _sample(rng, a["recurrence_per_year"].get(label, a["recurrence_per_year"]["unusual"]), n)
@@ -83,10 +84,11 @@ def measured_savings(scored: pd.DataFrame) -> dict:
 
 def _base_semester_waste(seed: int) -> tuple:
     """A semester's base (unmitigated) waste in kWh and L, from the real history's measured
-    excess scaled from HISTORY_WEEKS up to SEMESTER_WEEKS."""
+    excess (summed over incidents, not raw intervals) scaled from HISTORY_WEEKS up to
+    SEMESTER_WEEKS."""
     anomalies = json.loads((OUT / "anomalies.json").read_text())
-    kwh = sum(max(0.0, a["actual"] - a["expected"]) for a in anomalies if a["metric"] == "energy")
-    l = sum(max(0.0, a["actual"] - a["expected"]) for a in anomalies if a["metric"] == "water")
+    kwh = sum(a["excess"] for a in anomalies if a["metric"] == "energy")
+    l = sum(a["excess"] for a in anomalies if a["metric"] == "water")
     scale = SEMESTER_WEEKS / HISTORY_WEEKS
     return kwh * scale, l * scale
 

@@ -517,51 +517,49 @@ class World:
         ev = self._find_event_for_device(device_id, cur)
 
         result = judge(ev, action)
-        pts = POINTS[result]
         event_id = ev["event_id"] if ev else None
 
         kwh_saved = 0.0
         l_saved = 0.0
-        already_mitigated = bool(ev and (ev["event_id"] in self._mitigated_events or ev["event_id"] in self._pending_maintenance))
+        already_mitigated = bool(
+            ev and (ev["event_id"] in self._mitigated_events or ev["event_id"] in self._pending_maintenance)
+        )
+        already_scored = bool(ev and ev["event_id"] in self._event_results)
 
         if ev is not None:
-            if ev["scenario"] == "genuine":
-                if action != "leave_on":
-                    # Player wrongly turned off a genuine load
-                    self._device_locked_off.add(device_id)
-                    if dev:
-                        dev["on"] = False
-                        dev["kw"] = 0.0
-                        dev["flow_lpm"] = 0.0
-                self._event_results[ev["event_id"]] = {
-                    "event_id": ev["event_id"],
-                    "zone_id": zone_id,
-                    "result": result,
-                    "points": pts,
-                }
+            if already_scored or already_mitigated:
+                # Score only the first action per event; repeat actions and already-fixed devices score 0.
+                pts = 0.0
             else:
-                # Real fault event
-                if action in ("switch_off", "set_timer", "report_maintenance"):
-                    first_future = 0 if self._last_step < 0 else cur + 1
-                    if action == "report_maintenance":
-                        ready_step = first_future + 1  # stops after 1 full future step
-                        remaining_steps = max(0, ev["_end_step"] - ready_step)
-                        if not already_mitigated:
+                pts = POINTS[result]
+                if ev["scenario"] == "genuine":
+                    if action != "leave_on":
+                        # Player wrongly turned off a genuine load
+                        self._device_locked_off.add(device_id)
+                        if dev:
+                            dev["on"] = False
+                            dev["kw"] = 0.0
+                            dev["flow_lpm"] = 0.0
+                else:
+                    # Real fault event
+                    if action in ("switch_off", "set_timer", "report_maintenance"):
+                        first_future = 0 if self._last_step < 0 else cur + 1
+                        if action == "report_maintenance":
+                            ready_step = first_future + 1  # stops after 1 full future step
+                            remaining_steps = max(0, ev["_end_step"] - ready_step)
                             self._pending_maintenance[ev["event_id"]] = ready_step
-                    else:
-                        remaining_steps = max(0, ev["_end_step"] - first_future)
-                        if not already_mitigated:
+                        else:
+                            remaining_steps = max(0, ev["_end_step"] - first_future)
                             self._mitigated_events.add(ev["event_id"])
-                        for did in ev.get("device_ids", []):
-                            if action == "set_timer":
-                                self._device_locked_off.add(did)
-                            d = self._devices.get(did)
-                            if d:
-                                d["on"] = False
-                                d["kw"] = 0.0
-                                d["flow_lpm"] = 0.0
+                            for did in ev.get("device_ids", []):
+                                if action == "set_timer":
+                                    self._device_locked_off.add(did)
+                                d = self._devices.get(did)
+                                if d:
+                                    d["on"] = False
+                                    d["kw"] = 0.0
+                                    d["flow_lpm"] = 0.0
 
-                    if not already_mitigated:
                         ev_kw, ev_lpm = self._event_rates(ev)
                         raw_kwh = ev_kw * STEP_HOURS * remaining_steps
                         raw_l = ev_lpm * STEP_MINUTES * remaining_steps
@@ -570,25 +568,33 @@ class World:
                         self._kwh_saved += raw_kwh
                         self._l_saved += raw_l
 
-                # Record best score for this event (don't overwrite fixed_right with lower)
-                prev = self._event_results.get(ev["event_id"])
-                if prev is None or pts >= prev["points"]:
-                    self._event_results[ev["event_id"]] = {
-                        "event_id": ev["event_id"],
-                        "zone_id": zone_id,
-                        "result": result,
-                        "points": pts,
-                    }
+                self._event_results[ev["event_id"]] = {
+                    "event_id": ev["event_id"],
+                    "zone_id": zone_id,
+                    "result": result,
+                    "points": pts,
+                }
         else:
             # No active event on this device
-            if action != "leave_on":
+            if action == "leave_on":
+                # Leaving an already-normal device on is a no-op and scores 0
+                pts = 0.0
+            else:
+                # Extra false alarm penalizes score() and report()
+                pts = -round(1.0 - POINTS["false_alarm"], 2)
                 if dev and dev["always_on"]:
                     self._device_locked_off.add(device_id)
                     dev["on"] = False
                     dev["kw"] = 0.0
                     dev["flow_lpm"] = 0.0
                 self._extra_false_alarms.append(
-                    {"event_id": None, "zone_id": zone_id, "device_id": device_id, "result": result, "points": pts}
+                    {
+                        "event_id": f"NONE-{device_id}",
+                        "zone_id": zone_id,
+                        "device_id": device_id,
+                        "result": result,
+                        "points": pts,
+                    }
                 )
 
         inr_effect = round(measured_inr(kwh_saved, l_saved), 2)
@@ -663,6 +669,16 @@ class World:
                 continue
             items.append(it)
             total += it["points"]
+        for fa in self._extra_false_alarms:
+            items.append(
+                {
+                    "event_id": fa["event_id"],
+                    "zone_id": fa["zone_id"],
+                    "result": fa["result"],
+                    "points": fa["points"],
+                }
+            )
+            total += fa["points"]
         return round(total, 2), items
 
     def score(self) -> dict[str, Any]:

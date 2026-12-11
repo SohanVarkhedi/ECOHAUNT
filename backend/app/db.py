@@ -185,11 +185,12 @@ def upsert_anomalies(rows: list[dict[str, Any]], db_path: Path = DB_PATH) -> int
     return len(rows)
 
 
-def insert_decision(decision: dict[str, Any], db_path: Path = DB_PATH) -> bool:
+def insert_decision(decision: dict[str, Any], db_path: Path | None = None) -> bool:
     """Insert one player action row into decisions. Returns False if DB does not exist yet."""
-    if not Path(db_path).exists():
+    path = db_path or DB_PATH
+    if not Path(path).exists():
         return False
-    with _connect(db_path) as con:
+    with _connect(path) as con:
         con.execute(
             """
             INSERT INTO decisions
@@ -219,15 +220,16 @@ def insert_decision(decision: dict[str, Any], db_path: Path = DB_PATH) -> bool:
 
 def get_leaderboard(
     night_id: str | None = None,
-    db_path: Path = DB_PATH,
+    db_path: Path | None = None,
 ) -> list[dict[str, Any]]:
-    """Aggregate decisions per session/player for /api/leaderboard."""
-    clauses = []
+    """Aggregate scored decisions per session/player for /api/leaderboard."""
+    path = db_path or DB_PATH
+    clauses = ["(points != 0 OR inr_saved != 0)"]
     params: list[Any] = []
     if night_id:
         clauses.append("night_id = ?")
         params.append(night_id)
-    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    where = f"WHERE {' AND '.join(clauses)}"
     sql = (
         "SELECT player, mode, ROUND(SUM(points), 2) AS points, "
         "ROUND(SUM(inr_saved), 2) AS inr_saved "
@@ -235,7 +237,7 @@ def get_leaderboard(
         "GROUP BY session_id, player, mode "
         "ORDER BY points DESC, inr_saved DESC LIMIT 20"
     )
-    with _connect(db_path) as con:
+    with _connect(path) as con:
         rows = con.execute(sql, params).fetchall()
     if not rows:
         raise FileNotFoundError("no decisions recorded yet")

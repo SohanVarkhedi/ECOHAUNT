@@ -295,23 +295,24 @@ class Session:
             if outcome.get("l_saved", 0.0) > 0:
                 self._active_alerts.pop((zid, "water"), None)
 
-        db.insert_decision(
-            {
-                "session_id": self.id,
-                "player": self.player,
-                "mode": self.mode,
-                "night_id": self.world.night_id,
-                "clock": outcome["clock"],
-                "zone_id": outcome["zone_id"],
-                "device_id": device_id,
-                "action": action,
-                "result": outcome["result"],
-                "points": outcome["points"],
-                "kwh_saved": outcome["kwh_saved"],
-                "l_saved": outcome["l_saved"],
-                "inr_saved": outcome["inr_effect"],
-            }
-        )
+        if outcome["points"] != 0.0 or outcome["kwh_saved"] != 0.0 or outcome["l_saved"] != 0.0:
+            db.insert_decision(
+                {
+                    "session_id": self.id,
+                    "player": self.player,
+                    "mode": self.mode,
+                    "night_id": self.world.night_id,
+                    "clock": outcome["clock"],
+                    "zone_id": outcome["zone_id"],
+                    "device_id": device_id,
+                    "action": action,
+                    "result": outcome["result"],
+                    "points": outcome["points"],
+                    "kwh_saved": outcome["kwh_saved"],
+                    "l_saved": outcome["l_saved"],
+                    "inr_saved": outcome["inr_effect"],
+                }
+            )
         return outcome
 
     def zone_status(self, zone_id: str) -> dict[str, Any]:

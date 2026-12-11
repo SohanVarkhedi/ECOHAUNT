@@ -1,8 +1,13 @@
 """Regression tests for critical backend bug fixes. Owner: Siddharth."""
 from __future__ import annotations
 
+import sqlite3
+from pathlib import Path
+
 import pytest
 
+from backend.app import db
+from backend.app.config import ROOT
 from backend.app.game.world import World, load_night, random_night
 from backend.app.session import Session
 
@@ -217,5 +222,64 @@ def test_bug3_report_maintenance_stops_after_one_full_step():
     assert t_fixed["clock"] == "00:30"
     wash_fixed = next(z for z in t_fixed["zones"] if z["zone_id"] == "WASH")
     assert wash_fixed["water_l"] == 0.0
+
+
+def test_bug4_leaderboard_exploit_and_false_alarms(tmp_path: Path, monkeypatch):
+    """Repeated leave_on / already-fixed actions score 0 and don't inflate leaderboard; false alarms lower score."""
+    db_file = tmp_path / "greencampus.db"
+    con = sqlite3.connect(db_file)
+    con.executescript((ROOT / "contracts" / "schema.sql").read_text(encoding="utf-8"))
+    con.commit()
+    con.close()
+    monkeypatch.setattr(db, "DB_PATH", db_file)
+
+    s = Session(load_night("level1"), mode="assisted", player="Tester")
+    # Advance to 19:30 (step 6), when E1 (C1B fault) and E2 (LAB genuine) are both active
+    for _ in range(7):
+        s.tick()
+
+    # 1. Fix E1 once -> +1.0 point
+    o_fix = s.act("C1B-LIGHT-1", "switch_off")
+    assert o_fix["result"] == "fixed_right"
+    assert o_fix["points"] == 1.0
+    score_after_fix = s.world.score()["points"]
+    assert score_after_fix == 1.0
+
+    # 2. Repeat switch_off on E1 (same device and sibling device) -> scores 0, doesn't inflate score or leaderboard
+    for did in ["C1B-LIGHT-1", "C1B-FAN-1", "C1B-LIGHT-1"]:
+        o_rep = s.act(did, "switch_off")
+        assert o_rep["points"] == 0.0
+    assert s.world.score()["points"] == 1.0
+
+    # 3. 10 repeated leave_on actions on normal device (no event) AND on genuine E2 -> never raises total beyond 1st E2 score
+    for _ in range(10):
+        o_norm = s.act("C1A-LIGHT-1", "leave_on")
+        assert o_norm["points"] == 0.0
+    assert s.world.score()["points"] == 1.0
+
+    o_gen1 = s.act("LAB-LIGHT-1", "leave_on")
+    assert o_gen1["points"] == 1.0
+    for _ in range(10):
+        o_gen_rep = s.act("LAB-LIGHT-1", "leave_on")
+        assert o_gen_rep["points"] == 0.0
+
+    pts_before_false_alarm = s.world.score()["points"]
+    assert pts_before_false_alarm == 2.0
+    lb_before = db.get_leaderboard(night_id="level1", db_path=db_file)
+    assert lb_before[0]["points"] == 2.0
+
+    # 4. One extra false alarm on a device with no event -> lowers score(), report(), and leaderboard!
+    o_fa = s.act("C1A-LIGHT-1", "switch_off")
+    assert o_fa["result"] == "false_alarm"
+    assert o_fa["points"] < 0.0
+    assert s.world.score()["points"] < pts_before_false_alarm
+    rep = s.world.report()
+    assert rep["totals"]["points"] < rep["totals"]["max_points"]
+    assert any(it["result"] == "false_alarm" and it["zone_id"] == "C1A" for it in rep["items"])
+
+    lb_after = db.get_leaderboard(night_id="level1", db_path=db_file)
+    assert lb_after[0]["points"] < lb_before[0]["points"]
+    assert lb_after[0]["points"] == s.world.score()["points"]
+
 
 

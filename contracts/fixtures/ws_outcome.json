@@ -1,0 +1,22 @@
+{
+  "type": "outcome",
+  "event_id": "E1",
+  "clock": "20:30",
+  "zone_id": "C1B",
+  "device_id": "C1B-LIGHT-1",
+  "action": "switch_off",
+  "result": "fixed_right",
+  "points": 1.0,
+  "inr_effect": 118,
+  "kwh_saved": 16.2,
+  "l_saved": 0,
+  "message": "Lights and fans off in Classroom 1B. That saves about 16 kWh before morning.",
+  "recommendation": {
+    "text": "Add a 'last out switches off' checklist for Classroom 1B and an occupancy sensor for the lights.",
+    "estimated_annual_inr": {
+      "p10": 4200,
+      "p50": 6100,
+      "p90": 8300
+    }
+  }
+}

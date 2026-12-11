@@ -1,0 +1,63 @@
+{
+  "version": "gbr-2026-12-12T03:10",
+  "trained_at": "2026-12-12T03:10",
+  "train_weeks": [
+    1,
+    6
+  ],
+  "valid_weeks": [
+    7,
+    8
+  ],
+  "seed": 42,
+  "baseline": {
+    "model": "HistGradientBoostingRegressor",
+    "fallback": "median zone x metric x hour-of-week x occupied",
+    "features": [
+      "zone",
+      "hour_sin",
+      "hour_cos",
+      "dow_sin",
+      "dow_cos",
+      "day_type",
+      "occupancy",
+      "occupied",
+      "scheduled",
+      "temp",
+      "cooling"
+    ],
+    "per_zone": [
+      {
+        "zone_id": "LAB",
+        "metric": "energy",
+        "cv_rmse": 0.18,
+        "nmbe": -0.02,
+        "r2": 0.91,
+        "passes_g14": true
+      },
+      {
+        "zone_id": "WASH",
+        "metric": "water",
+        "cv_rmse": 0.41,
+        "nmbe": 0.04,
+        "r2": 0.78,
+        "passes_g14": false
+      }
+    ]
+  },
+  "robust_z": {
+    "threshold": 3.5,
+    "persist": {
+      "energy": 2,
+      "water_night": 4
+    }
+  },
+  "iforest": {
+    "n_estimators": 200,
+    "contamination": 0.02
+  },
+  "cusum": {
+    "k": 0.5,
+    "h": 5.0
+  }
+}

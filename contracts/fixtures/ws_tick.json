@@ -1,0 +1,51 @@
+{
+  "type": "tick",
+  "session_id": "S-7f3a",
+  "clock": "20:15",
+  "step": 9,
+  "zones": [
+    {
+      "zone_id": "C1B",
+      "energy_kwh": 0.17,
+      "expected_kwh": 0.02,
+      "water_l": null,
+      "expected_l": null,
+      "occupancy": 0,
+      "scheduled": false,
+      "alert_id": "A0007"
+    },
+    {
+      "zone_id": "LAB",
+      "energy_kwh": 0.21,
+      "expected_kwh": 0.2,
+      "water_l": null,
+      "expected_l": null,
+      "occupancy": 0,
+      "scheduled": false,
+      "alert_id": null
+    }
+  ],
+  "devices": [
+    {
+      "device_id": "C1B-LIGHT-1",
+      "on": true,
+      "kw": 0.36,
+      "flow_lpm": 0
+    },
+    {
+      "device_id": "C1B-FAN-1",
+      "on": true,
+      "kw": 0.3,
+      "flow_lpm": 0
+    }
+  ],
+  "score": {
+    "points": 0,
+    "inr_saved": 0,
+    "inr_wasted": 42,
+    "kwh_saved": 0,
+    "l_saved": 0,
+    "co2_kg_saved": 0
+  },
+  "ghost": null
+}

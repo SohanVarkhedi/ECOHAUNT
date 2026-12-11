@@ -1,0 +1,59 @@
+{
+  "as_of": "2026-11-03T02:15",
+  "kpis": {
+    "inr_wasted_today": 2140,
+    "kwh_today": 412,
+    "l_today": 9800,
+    "open_alerts": 2,
+    "inr_saved_by_wardens": 118
+  },
+  "zones": [
+    {
+      "zone_id": "LAB",
+      "status": "alert",
+      "ratio": 17.5
+    },
+    {
+      "zone_id": "C1A",
+      "status": "normal",
+      "ratio": 1.0
+    },
+    {
+      "zone_id": "C1B",
+      "status": "normal",
+      "ratio": 1.0
+    },
+    {
+      "zone_id": "STAFF",
+      "status": "normal",
+      "ratio": 1.0
+    },
+    {
+      "zone_id": "WASH",
+      "status": "alert",
+      "ratio": 9.6
+    },
+    {
+      "zone_id": "AUDI",
+      "status": "normal",
+      "ratio": 1.0
+    },
+    {
+      "zone_id": "PUMP",
+      "status": "normal",
+      "ratio": 1.0
+    }
+  ],
+  "priority": [
+    {
+      "zone_id": "LAB",
+      "inr_per_day": 180,
+      "confidence": "high"
+    },
+    {
+      "zone_id": "WASH",
+      "inr_per_day": 98,
+      "confidence": "review"
+    }
+  ]
+}

@@ -1,0 +1,346 @@
+[
+  {
+    "zone_id": "LAB",
+    "name": "Computer lab",
+    "metrics": [
+      "energy"
+    ],
+    "map": {
+      "x": 1,
+      "y": 3,
+      "w": 14,
+      "h": 10
+    },
+    "devices": [
+      {
+        "device_id": "LAB-PC_BANK-1",
+        "kind": "pc_bank",
+        "label": "PC bank (30 PCs)",
+        "rated_kw": 3.0,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "LAB-AC-1",
+        "kind": "ac",
+        "label": "Wall AC 1",
+        "rated_kw": 1.5,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "LAB-AC-2",
+        "kind": "ac",
+        "label": "Wall AC 2",
+        "rated_kw": 1.5,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "LAB-AC-3",
+        "kind": "ac",
+        "label": "Wall AC 3",
+        "rated_kw": 1.5,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "LAB-AC-4",
+        "kind": "ac",
+        "label": "Wall AC 4",
+        "rated_kw": 1.5,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "LAB-PROJECTOR-1",
+        "kind": "projector",
+        "label": "Projector",
+        "rated_kw": 0.3,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "LAB-SERVER-1",
+        "kind": "server",
+        "label": "Server rack",
+        "rated_kw": 0.8,
+        "rated_lpm": 0,
+        "always_on": true
+      },
+      {
+        "device_id": "LAB-LIGHT-1",
+        "kind": "tube_light",
+        "label": "Tube lights",
+        "rated_kw": 0.4,
+        "rated_lpm": 0,
+        "always_on": false
+      }
+    ]
+  },
+  {
+    "zone_id": "C1A",
+    "name": "Classroom 1A",
+    "metrics": [
+      "energy"
+    ],
+    "map": {
+      "x": 16,
+      "y": 3,
+      "w": 10,
+      "h": 10
+    },
+    "devices": [
+      {
+        "device_id": "C1A-LIGHT-1",
+        "kind": "tube_light",
+        "label": "Tube lights",
+        "rated_kw": 0.36,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "C1A-FAN-1",
+        "kind": "fan",
+        "label": "Ceiling fans",
+        "rated_kw": 0.3,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "C1A-AC-1",
+        "kind": "ac",
+        "label": "Old AC",
+        "rated_kw": 1.8,
+        "rated_lpm": 0,
+        "always_on": false
+      }
+    ]
+  },
+  {
+    "zone_id": "C1B",
+    "name": "Classroom 1B",
+    "metrics": [
+      "energy"
+    ],
+    "map": {
+      "x": 27,
+      "y": 3,
+      "w": 10,
+      "h": 10
+    },
+    "devices": [
+      {
+        "device_id": "C1B-LIGHT-1",
+        "kind": "tube_light",
+        "label": "Tube lights",
+        "rated_kw": 0.36,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "C1B-FAN-1",
+        "kind": "fan",
+        "label": "Ceiling fans",
+        "rated_kw": 0.3,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "C1B-SMARTBOARD-1",
+        "kind": "smart_board",
+        "label": "Smart board",
+        "rated_kw": 0.2,
+        "rated_lpm": 0,
+        "always_on": false
+      }
+    ]
+  },
+  {
+    "zone_id": "STAFF",
+    "name": "Staffroom",
+    "metrics": [
+      "energy",
+      "water"
+    ],
+    "map": {
+      "x": 38,
+      "y": 3,
+      "w": 13,
+      "h": 10
+    },
+    "devices": [
+      {
+        "device_id": "STAFF-LIGHT-1",
+        "kind": "tube_light",
+        "label": "Tube lights",
+        "rated_kw": 0.24,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "STAFF-AC-1",
+        "kind": "ac",
+        "label": "AC",
+        "rated_kw": 1.5,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "STAFF-COOLER-1",
+        "kind": "water_cooler",
+        "label": "Water cooler",
+        "rated_kw": 0.5,
+        "rated_lpm": 0.4,
+        "always_on": false
+      },
+      {
+        "device_id": "STAFF-FRIDGE-1",
+        "kind": "fridge",
+        "label": "Fridge",
+        "rated_kw": 0.15,
+        "rated_lpm": 0,
+        "always_on": true
+      },
+      {
+        "device_id": "STAFF-MICROWAVE-1",
+        "kind": "microwave",
+        "label": "Microwave",
+        "rated_kw": 1.2,
+        "rated_lpm": 0,
+        "always_on": false
+      }
+    ]
+  },
+  {
+    "zone_id": "WASH",
+    "name": "Washrooms",
+    "metrics": [
+      "energy",
+      "water"
+    ],
+    "map": {
+      "x": 1,
+      "y": 20,
+      "w": 12,
+      "h": 10
+    },
+    "devices": [
+      {
+        "device_id": "WASH-GEYSER-1",
+        "kind": "geyser",
+        "label": "Geyser",
+        "rated_kw": 2.0,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "WASH-CISTERN-1",
+        "kind": "cistern",
+        "label": "Cistern, boys",
+        "rated_kw": 0,
+        "rated_lpm": 9.0,
+        "always_on": false
+      },
+      {
+        "device_id": "WASH-CISTERN-2",
+        "kind": "cistern",
+        "label": "Cistern, girls",
+        "rated_kw": 0,
+        "rated_lpm": 9.0,
+        "always_on": false
+      },
+      {
+        "device_id": "WASH-TAP-1",
+        "kind": "tap",
+        "label": "Basin taps",
+        "rated_kw": 0,
+        "rated_lpm": 6.0,
+        "always_on": false
+      }
+    ]
+  },
+  {
+    "zone_id": "AUDI",
+    "name": "Auditorium",
+    "metrics": [
+      "energy"
+    ],
+    "map": {
+      "x": 14,
+      "y": 20,
+      "w": 20,
+      "h": 10
+    },
+    "devices": [
+      {
+        "device_id": "AUDI-STAGE-1",
+        "kind": "stage_light",
+        "label": "Stage lights",
+        "rated_kw": 2.0,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "AUDI-AC-1",
+        "kind": "ac",
+        "label": "AC bank (6 units)",
+        "rated_kw": 9.0,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "AUDI-SOUND-1",
+        "kind": "sound_system",
+        "label": "Sound system",
+        "rated_kw": 0.6,
+        "rated_lpm": 0,
+        "always_on": false
+      }
+    ]
+  },
+  {
+    "zone_id": "PUMP",
+    "name": "Pump room",
+    "metrics": [
+      "energy",
+      "water"
+    ],
+    "map": {
+      "x": 35,
+      "y": 20,
+      "w": 7,
+      "h": 10
+    },
+    "devices": [
+      {
+        "device_id": "PUMP-PUMP-1",
+        "kind": "pump",
+        "label": "Motor pump",
+        "rated_kw": 3.7,
+        "rated_lpm": 0,
+        "always_on": false
+      },
+      {
+        "device_id": "PUMP-TANK-1",
+        "kind": "tap",
+        "label": "Tank inlet",
+        "rated_kw": 0,
+        "rated_lpm": 120.0,
+        "always_on": false
+      }
+    ]
+  },
+  {
+    "zone_id": "CABIN",
+    "name": "Security cabin",
+    "metrics": [],
+    "map": {
+      "x": 43,
+      "y": 20,
+      "w": 8,
+      "h": 10
+    },
+    "devices": []
+  }
+]

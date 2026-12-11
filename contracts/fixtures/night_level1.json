@@ -1,0 +1,62 @@
+{
+  "night_id": "level1",
+  "level_id": "level1",
+  "title": "First shift",
+  "day_type": "weekday",
+  "date": "2026-11-03",
+  "start": "18:00",
+  "end": "06:00",
+  "step_min": 15,
+  "seed": 101,
+  "briefing": [
+    {
+      "speaker": "Facilities head",
+      "text": "Evening, warden. The school is empty after 17:30."
+    },
+    {
+      "speaker": "Facilities head",
+      "text": "Your GreenPad radio flags anything using more than it should. Go check, and decide."
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "at": "19:30",
+      "until": "06:00",
+      "zone_id": "C1B",
+      "device_ids": [
+        "C1B-LIGHT-1",
+        "C1B-FAN-1"
+      ],
+      "scenario": "phantom_load",
+      "effect": {
+        "on": true
+      },
+      "best_action": "switch_off",
+      "ok_actions": [
+        "set_timer"
+      ],
+      "clue": null
+    },
+    {
+      "event_id": "E2",
+      "at": "18:00",
+      "until": "20:00",
+      "zone_id": "LAB",
+      "device_ids": [
+        "LAB-LIGHT-1",
+        "LAB-PC_BANK-1"
+      ],
+      "scenario": "genuine",
+      "effect": {
+        "on": true
+      },
+      "best_action": "leave_on",
+      "ok_actions": [],
+      "clue": {
+        "text": "Exam-prep batch till 20:00 (notice board)",
+        "object": "notice_board"
+      }
+    }
+  ]
+}

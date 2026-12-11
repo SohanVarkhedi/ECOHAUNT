@@ -1,0 +1,38 @@
+{
+  "night_id": "seed42",
+  "policy": "q_learning",
+  "path": [
+    {
+      "step": 0,
+      "zone_id": "CABIN"
+    },
+    {
+      "step": 3,
+      "zone_id": "PUMP"
+    },
+    {
+      "step": 6,
+      "zone_id": "LAB"
+    },
+    {
+      "step": 11,
+      "zone_id": "WASH"
+    }
+  ],
+  "actions": [
+    {
+      "step": 6,
+      "device_id": "LAB-AC-1",
+      "action": "set_timer"
+    },
+    {
+      "step": 11,
+      "device_id": "WASH-CISTERN-1",
+      "action": "report_maintenance"
+    }
+  ],
+  "score": {
+    "points": 3.2,
+    "inr_saved": 2380
+  }
+}

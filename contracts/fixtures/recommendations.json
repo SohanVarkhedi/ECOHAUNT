@@ -1,0 +1,39 @@
+[
+  {
+    "rec_id": "R1",
+    "anomaly_id": "A0003",
+    "zone_id": "LAB",
+    "label": "phantom_load",
+    "title": "Auto-shutdown PCs at 18:30 and put the 4 ACs on a timer",
+    "detail": "Set the Windows power policy to shut down at 18:30. Fit a timer or occupancy relay on the AC circuit. Lab assistant does a Friday switch-off check.",
+    "observed_excess": {
+      "kwh": 236,
+      "l": 0,
+      "inr": 1723,
+      "window": "Fri 18:00 to Mon 08:00",
+      "kind": "measured"
+    },
+    "estimated_annual": {
+      "kwh": {
+        "p10": 1850,
+        "p50": 2760,
+        "p90": 3400
+      },
+      "inr": {
+        "p10": 14000,
+        "p50": 20100,
+        "p90": 26000
+      },
+      "co2_kg": {
+        "p50": 2007
+      },
+      "kind": "estimated"
+    },
+    "assumptions": [
+      "tariff",
+      "recurrence_phantom",
+      "fix_effectiveness_schedule",
+      "emission_factor"
+    ]
+  }
+]

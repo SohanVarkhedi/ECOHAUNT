@@ -1,0 +1,14 @@
+{
+  "type": "alert",
+  "alert_id": "A0007",
+  "clock": "20:00",
+  "zone_id": "C1B",
+  "metric": "energy",
+  "actual": 0.17,
+  "expected": 0.02,
+  "robust_z": 9.4,
+  "iforest": true,
+  "confidence": "high",
+  "label": "phantom_load",
+  "message": "Classroom 1B: 0.17 kWh in 15 min, expected 0.02. Nobody inside, no class scheduled."
+}

@@ -1,0 +1,1538 @@
+[
+  {
+    "ts": "2026-11-02T00:00",
+    "value": 0.066,
+    "expected": 0.06,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T00:15",
+    "value": 0.114,
+    "expected": 0.102,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T00:30",
+    "value": 0.106,
+    "expected": 0.105,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T00:45",
+    "value": 0.063,
+    "expected": 0.067,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T01:00",
+    "value": 0.02,
+    "expected": 0.022,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T01:15",
+    "value": 0.012,
+    "expected": 0.012,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T01:30",
+    "value": 0.042,
+    "expected": 0.046,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T01:45",
+    "value": 0.082,
+    "expected": 0.093,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T02:00",
+    "value": 0.111,
+    "expected": 0.109,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T02:15",
+    "value": 0.082,
+    "expected": 0.081,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T02:30",
+    "value": 0.034,
+    "expected": 0.033,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T02:45",
+    "value": 0.009,
+    "expected": 0.01,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T03:00",
+    "value": 0.033,
+    "expected": 0.033,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T03:15",
+    "value": 0.081,
+    "expected": 0.081,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T03:30",
+    "value": 0.097,
+    "expected": 0.11,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T03:45",
+    "value": 0.097,
+    "expected": 0.093,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T04:00",
+    "value": 0.047,
+    "expected": 0.046,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T04:15",
+    "value": 0.014,
+    "expected": 0.012,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T04:30",
+    "value": 0.022,
+    "expected": 0.022,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T04:45",
+    "value": 0.066,
+    "expected": 0.067,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T05:00",
+    "value": 0.116,
+    "expected": 0.106,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T05:15",
+    "value": 0.104,
+    "expected": 0.102,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T05:30",
+    "value": 0.064,
+    "expected": 0.06,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T05:45",
+    "value": 0.017,
+    "expected": 0.018,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T06:00",
+    "value": 0.015,
+    "expected": 0.015,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T06:15",
+    "value": 0.057,
+    "expected": 0.053,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T06:30",
+    "value": 0.103,
+    "expected": 0.098,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T06:45",
+    "value": 0.109,
+    "expected": 0.108,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T07:00",
+    "value": 0.068,
+    "expected": 0.074,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T07:15",
+    "value": 0.028,
+    "expected": 0.027,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T07:30",
+    "value": 0.011,
+    "expected": 0.011,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T07:45",
+    "value": 0.042,
+    "expected": 0.04,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T08:00",
+    "value": 0.09,
+    "expected": 0.088,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T08:15",
+    "value": 0.12,
+    "expected": 0.11,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T08:30",
+    "value": 0.086,
+    "expected": 0.086,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T08:45",
+    "value": 0.04,
+    "expected": 0.039,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T09:00",
+    "value": 0.79,
+    "expected": 0.75,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T09:15",
+    "value": 0.701,
+    "expected": 0.768,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T09:30",
+    "value": 0.789,
+    "expected": 0.815,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T09:45",
+    "value": 0.814,
+    "expected": 0.848,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T10:00",
+    "value": 0.97,
+    "expected": 0.837,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T10:15",
+    "value": 0.786,
+    "expected": 0.792,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T10:30",
+    "value": 0.793,
+    "expected": 0.754,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T10:45",
+    "value": 0.796,
+    "expected": 0.758,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T11:00",
+    "value": 0.783,
+    "expected": 0.801,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T11:15",
+    "value": 0.738,
+    "expected": 0.843,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T11:30",
+    "value": 0.91,
+    "expected": 0.845,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T11:45",
+    "value": 0.78,
+    "expected": 0.806,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T12:00",
+    "value": 0.806,
+    "expected": 0.762,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T12:15",
+    "value": 0.673,
+    "expected": 0.752,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T12:30",
+    "value": 0.759,
+    "expected": 0.787,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T12:45",
+    "value": 0.918,
+    "expected": 0.834,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T13:00",
+    "value": 0.946,
+    "expected": 0.849,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T13:15",
+    "value": 0.735,
+    "expected": 0.82,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T13:30",
+    "value": 0.69,
+    "expected": 0.772,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T13:45",
+    "value": 0.747,
+    "expected": 0.75,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T14:00",
+    "value": 0.819,
+    "expected": 0.774,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T14:15",
+    "value": 0.833,
+    "expected": 0.822,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T14:30",
+    "value": 0.871,
+    "expected": 0.85,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T14:45",
+    "value": 0.766,
+    "expected": 0.832,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T15:00",
+    "value": 0.822,
+    "expected": 0.785,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T15:15",
+    "value": 0.819,
+    "expected": 0.752,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T15:30",
+    "value": 0.736,
+    "expected": 0.763,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T15:45",
+    "value": 0.715,
+    "expected": 0.808,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T16:00",
+    "value": 0.795,
+    "expected": 0.846,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T16:15",
+    "value": 0.892,
+    "expected": 0.841,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T16:30",
+    "value": 0.688,
+    "expected": 0.799,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T16:45",
+    "value": 0.751,
+    "expected": 0.757,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T17:00",
+    "value": 0.014,
+    "expected": 0.015,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T17:15",
+    "value": 0.053,
+    "expected": 0.054,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T17:30",
+    "value": 0.097,
+    "expected": 0.099,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T17:45",
+    "value": 0.108,
+    "expected": 0.108,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T18:00",
+    "value": 0.082,
+    "expected": 0.073,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T18:15",
+    "value": 0.027,
+    "expected": 0.026,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T18:30",
+    "value": 0.012,
+    "expected": 0.011,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T18:45",
+    "value": 0.041,
+    "expected": 0.041,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T19:00",
+    "value": 0.085,
+    "expected": 0.088,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T19:15",
+    "value": 0.113,
+    "expected": 0.11,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T19:30",
+    "value": 0.066,
+    "expected": 0.086,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T19:45",
+    "value": 0.038,
+    "expected": 0.038,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T20:00",
+    "value": 0.01,
+    "expected": 0.01,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T20:15",
+    "value": 0.026,
+    "expected": 0.029,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T20:30",
+    "value": 0.079,
+    "expected": 0.076,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T20:45",
+    "value": 0.103,
+    "expected": 0.108,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T21:00",
+    "value": 0.078,
+    "expected": 0.097,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T21:15",
+    "value": 0.05,
+    "expected": 0.051,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T21:30",
+    "value": 0.013,
+    "expected": 0.014,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T21:45",
+    "value": 0.018,
+    "expected": 0.019,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T22:00",
+    "value": 0.061,
+    "expected": 0.062,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T22:15",
+    "value": 0.113,
+    "expected": 0.103,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T22:30",
+    "value": 0.106,
+    "expected": 0.105,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T22:45",
+    "value": 0.065,
+    "expected": 0.065,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T23:00",
+    "value": 0.022,
+    "expected": 0.021,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T23:15",
+    "value": 0.011,
+    "expected": 0.013,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T23:30",
+    "value": 0.053,
+    "expected": 0.048,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-02T23:45",
+    "value": 0.086,
+    "expected": 0.094,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T00:00",
+    "value": 0.985,
+    "expected": 0.06,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T00:15",
+    "value": 1.014,
+    "expected": 0.102,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T00:30",
+    "value": 1.058,
+    "expected": 0.105,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T00:45",
+    "value": 1.019,
+    "expected": 0.067,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T01:00",
+    "value": 1.029,
+    "expected": 0.022,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T01:15",
+    "value": 1.059,
+    "expected": 0.012,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T01:30",
+    "value": 1.017,
+    "expected": 0.046,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T01:45",
+    "value": 1.001,
+    "expected": 0.093,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T02:00",
+    "value": 1.035,
+    "expected": 0.109,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": "A0003"
+  },
+  {
+    "ts": "2026-11-03T02:15",
+    "value": 1.078,
+    "expected": 0.081,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T02:30",
+    "value": 0.975,
+    "expected": 0.033,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T02:45",
+    "value": 0.96,
+    "expected": 0.01,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T03:00",
+    "value": 1.107,
+    "expected": 0.033,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T03:15",
+    "value": 1.015,
+    "expected": 0.081,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T03:30",
+    "value": 1.031,
+    "expected": 0.11,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T03:45",
+    "value": 1.0,
+    "expected": 0.093,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T04:00",
+    "value": 1.066,
+    "expected": 0.046,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T04:15",
+    "value": 1.043,
+    "expected": 0.012,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T04:30",
+    "value": 1.071,
+    "expected": 0.022,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T04:45",
+    "value": 1.058,
+    "expected": 0.067,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T05:00",
+    "value": 0.104,
+    "expected": 0.106,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T05:15",
+    "value": 0.093,
+    "expected": 0.102,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T05:30",
+    "value": 0.058,
+    "expected": 0.06,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T05:45",
+    "value": 0.019,
+    "expected": 0.018,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T06:00",
+    "value": 0.016,
+    "expected": 0.015,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T06:15",
+    "value": 0.054,
+    "expected": 0.053,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T06:30",
+    "value": 0.094,
+    "expected": 0.098,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T06:45",
+    "value": 0.111,
+    "expected": 0.108,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T07:00",
+    "value": 0.084,
+    "expected": 0.074,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T07:15",
+    "value": 0.03,
+    "expected": 0.027,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T07:30",
+    "value": 0.01,
+    "expected": 0.011,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T07:45",
+    "value": 0.04,
+    "expected": 0.04,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T08:00",
+    "value": 0.078,
+    "expected": 0.088,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T08:15",
+    "value": 0.1,
+    "expected": 0.11,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T08:30",
+    "value": 0.087,
+    "expected": 0.086,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T08:45",
+    "value": 0.039,
+    "expected": 0.039,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T09:00",
+    "value": 0.808,
+    "expected": 0.75,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T09:15",
+    "value": 0.846,
+    "expected": 0.768,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T09:30",
+    "value": 0.869,
+    "expected": 0.815,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T09:45",
+    "value": 0.938,
+    "expected": 0.848,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T10:00",
+    "value": 0.8,
+    "expected": 0.837,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T10:15",
+    "value": 0.72,
+    "expected": 0.792,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T10:30",
+    "value": 0.784,
+    "expected": 0.754,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T10:45",
+    "value": 0.92,
+    "expected": 0.758,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T11:00",
+    "value": 0.824,
+    "expected": 0.801,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T11:15",
+    "value": 0.765,
+    "expected": 0.843,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T11:30",
+    "value": 0.861,
+    "expected": 0.845,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T11:45",
+    "value": 0.898,
+    "expected": 0.806,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T12:00",
+    "value": 0.699,
+    "expected": 0.762,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T12:15",
+    "value": 0.8,
+    "expected": 0.752,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T12:30",
+    "value": 0.749,
+    "expected": 0.787,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T12:45",
+    "value": 0.919,
+    "expected": 0.834,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T13:00",
+    "value": 0.902,
+    "expected": 0.849,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T13:15",
+    "value": 0.84,
+    "expected": 0.82,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T13:30",
+    "value": 0.896,
+    "expected": 0.772,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T13:45",
+    "value": 0.725,
+    "expected": 0.75,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T14:00",
+    "value": 0.732,
+    "expected": 0.774,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T14:15",
+    "value": 0.944,
+    "expected": 0.822,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T14:30",
+    "value": 0.79,
+    "expected": 0.85,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T14:45",
+    "value": 0.978,
+    "expected": 0.832,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T15:00",
+    "value": 0.782,
+    "expected": 0.785,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T15:15",
+    "value": 0.69,
+    "expected": 0.752,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T15:30",
+    "value": 0.763,
+    "expected": 0.763,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T15:45",
+    "value": 0.816,
+    "expected": 0.808,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T16:00",
+    "value": 0.86,
+    "expected": 0.846,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T16:15",
+    "value": 0.828,
+    "expected": 0.841,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T16:30",
+    "value": 0.868,
+    "expected": 0.799,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T16:45",
+    "value": 0.617,
+    "expected": 0.757,
+    "occupancy": 28,
+    "scheduled": true,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T17:00",
+    "value": 0.014,
+    "expected": 0.015,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T17:15",
+    "value": 0.053,
+    "expected": 0.054,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T17:30",
+    "value": 0.113,
+    "expected": 0.099,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T17:45",
+    "value": 0.091,
+    "expected": 0.108,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T18:00",
+    "value": 0.071,
+    "expected": 0.073,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T18:15",
+    "value": 0.024,
+    "expected": 0.026,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T18:30",
+    "value": 0.01,
+    "expected": 0.011,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T18:45",
+    "value": 0.043,
+    "expected": 0.041,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T19:00",
+    "value": 1.088,
+    "expected": 0.088,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T19:15",
+    "value": 1.041,
+    "expected": 0.11,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T19:30",
+    "value": 1.066,
+    "expected": 0.086,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T19:45",
+    "value": 1.075,
+    "expected": 0.038,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T20:00",
+    "value": 1.102,
+    "expected": 0.01,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T20:15",
+    "value": 1.025,
+    "expected": 0.029,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T20:30",
+    "value": 1.064,
+    "expected": 0.076,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T20:45",
+    "value": 1.024,
+    "expected": 0.108,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T21:00",
+    "value": 1.053,
+    "expected": 0.097,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T21:15",
+    "value": 0.962,
+    "expected": 0.051,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T21:30",
+    "value": 1.015,
+    "expected": 0.014,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T21:45",
+    "value": 0.989,
+    "expected": 0.019,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T22:00",
+    "value": 1.041,
+    "expected": 0.062,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T22:15",
+    "value": 1.094,
+    "expected": 0.103,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T22:30",
+    "value": 1.042,
+    "expected": 0.105,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T22:45",
+    "value": 1.015,
+    "expected": 0.065,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T23:00",
+    "value": 0.976,
+    "expected": 0.021,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T23:15",
+    "value": 0.998,
+    "expected": 0.013,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T23:30",
+    "value": 1.058,
+    "expected": 0.048,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  },
+  {
+    "ts": "2026-11-03T23:45",
+    "value": 0.99,
+    "expected": 0.094,
+    "occupancy": 0,
+    "scheduled": false,
+    "anomaly_id": null
+  }
+]

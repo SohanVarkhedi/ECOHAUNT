@@ -1,0 +1,9 @@
+# Replace each placeholder with the real GitHub username in hour 0 (Siddharth, integration lead, does this).
+# Then turn on "Require review from Code Owners" in branch protection for main.
+/data_engine/      SOHAN_GITHUB_USERNAME
+/backend/          SIDDHARTH_GITHUB_USERNAME
+/frontend/         ADITYA_GITHUB_USERNAME
+/contracts/        SOHAN_GITHUB_USERNAME SIDDHARTH_GITHUB_USERNAME ADITYA_GITHUB_USERNAME
+/Makefile          SIDDHARTH_GITHUB_USERNAME
+/requirements.txt  SIDDHARTH_GITHUB_USERNAME
+/.github/          SIDDHARTH_GITHUB_USERNAME

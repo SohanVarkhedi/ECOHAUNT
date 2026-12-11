@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facilities console</title></head>
+<body style="font:16px system-ui;padding:24px">
+<!-- Frontend: build the facilities console here from the PhishVerse manager-portal components. -->
+<h1>Facilities console (placeholder)</h1><pre id="o">Loading…</pre>
+<script src="js/net.js"></script>
+<script>Net.get('/api/summary').then(d=>document.getElementById('o').textContent=JSON.stringify(d.kpis,null,2));</script>
+</body></html>

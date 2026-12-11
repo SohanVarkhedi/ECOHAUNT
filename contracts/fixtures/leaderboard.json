@@ -1,0 +1,20 @@
+[
+  {
+    "player": "Judge 1",
+    "points": 4.6,
+    "inr_saved": 3120,
+    "mode": "assisted"
+  },
+  {
+    "player": "AI warden",
+    "points": 4.2,
+    "inr_saved": 2950,
+    "mode": "ghost"
+  },
+  {
+    "player": "Judge 2",
+    "points": 3.1,
+    "inr_saved": 2010,
+    "mode": "rookie"
+  }
+]

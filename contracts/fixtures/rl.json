@@ -1,0 +1,104 @@
+{
+  "algorithm": "tabular Q-learning",
+  "episodes": 20000,
+  "learning_curve": [
+    {
+      "episode": 0,
+      "avg_reward": -900.0
+    },
+    {
+      "episode": 1000,
+      "avg_reward": -745.2
+    },
+    {
+      "episode": 2000,
+      "avg_reward": -624.6
+    },
+    {
+      "episode": 3000,
+      "avg_reward": -530.7
+    },
+    {
+      "episode": 4000,
+      "avg_reward": -457.5
+    },
+    {
+      "episode": 5000,
+      "avg_reward": -400.6
+    },
+    {
+      "episode": 6000,
+      "avg_reward": -356.2
+    },
+    {
+      "episode": 7000,
+      "avg_reward": -321.6
+    },
+    {
+      "episode": 8000,
+      "avg_reward": -294.7
+    },
+    {
+      "episode": 9000,
+      "avg_reward": -273.8
+    },
+    {
+      "episode": 10000,
+      "avg_reward": -257.5
+    },
+    {
+      "episode": 11000,
+      "avg_reward": -244.7
+    },
+    {
+      "episode": 12000,
+      "avg_reward": -234.9
+    },
+    {
+      "episode": 13000,
+      "avg_reward": -227.1
+    },
+    {
+      "episode": 14000,
+      "avg_reward": -221.1
+    },
+    {
+      "episode": 15000,
+      "avg_reward": -216.5
+    },
+    {
+      "episode": 16000,
+      "avg_reward": -212.8
+    },
+    {
+      "episode": 17000,
+      "avg_reward": -210.0
+    },
+    {
+      "episode": 18000,
+      "avg_reward": -207.8
+    },
+    {
+      "episode": 19000,
+      "avg_reward": -206.1
+    },
+    {
+      "episode": 20000,
+      "avg_reward": -204.7
+    }
+  ],
+  "baselines": [
+    {
+      "policy": "random",
+      "avg_reward": -880
+    },
+    {
+      "policy": "greedy_threshold",
+      "avg_reward": -310
+    },
+    {
+      "policy": "q_learning",
+      "avg_reward": -245
+    }
+  ]
+}

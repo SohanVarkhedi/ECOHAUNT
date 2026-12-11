@@ -1,0 +1,30 @@
+[
+  {
+    "anomaly_id": "A0003",
+    "ts": "2026-11-03T02:00",
+    "zone_id": "LAB",
+    "metric": "energy",
+    "actual": 1.05,
+    "expected": 0.06,
+    "robust_z": 11.2,
+    "iforest": true,
+    "confidence": "high",
+    "label": "phantom_load",
+    "explanation": "Computer lab drew 1.05 kWh in 15 min at 02:00 with nobody inside; expected 0.06 for an empty lab.",
+    "acknowledged": false
+  },
+  {
+    "anomaly_id": "A0004",
+    "ts": "2026-11-03T02:30",
+    "zone_id": "WASH",
+    "metric": "water",
+    "actual": 115,
+    "expected": 12,
+    "robust_z": 7.8,
+    "iforest": false,
+    "confidence": "review",
+    "label": "night_leak",
+    "explanation": "Washrooms used 115 L in 15 min at 02:30, expected 12. Sustained flow at night usually means a running cistern.",
+    "acknowledged": false
+  }
+]

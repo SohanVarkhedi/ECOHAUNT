@@ -1,0 +1,37 @@
+[
+  {
+    "key": "tariff",
+    "label": "Electricity tariff",
+    "value": 7.3,
+    "unit": "INR/kWh",
+    "basis": "KERC LT-2 educational energy charge 6.75 + 0.56 true-up from May 2026; check against the school's bill"
+  },
+  {
+    "key": "water_cost",
+    "label": "Water cost",
+    "value": 50,
+    "unit": "INR/kL",
+    "basis": "Placeholder; treating 1 kL in Bengaluru costs about 40"
+  },
+  {
+    "key": "emission_factor",
+    "label": "Grid emission factor",
+    "value": 0.727,
+    "unit": "kg CO2/kWh",
+    "basis": "CEA CO2 Baseline Database v20"
+  },
+  {
+    "key": "recurrence_phantom",
+    "label": "Phantom load recurrence",
+    "value": 0.25,
+    "unit": "share of weekends",
+    "basis": "Team assumption"
+  },
+  {
+    "key": "fix_effectiveness_schedule",
+    "label": "Fix effectiveness, schedules",
+    "value": 0.9,
+    "unit": "share",
+    "basis": "Team assumption"
+  }
+]

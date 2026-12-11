@@ -1,0 +1,41 @@
+{
+  "type": "report",
+  "session_id": "S-7f3a",
+  "night_id": "level1",
+  "player": "Warden",
+  "mode": "assisted",
+  "totals": {
+    "points": 2.0,
+    "max_points": 2.0,
+    "inr_saved": 118,
+    "inr_wasted": 42,
+    "kwh_saved": 16.2,
+    "l_saved": 0,
+    "co2_kg_saved": 11.8
+  },
+  "baseline_if_nobody": {
+    "inr_wasted": 160,
+    "kwh": 21.9,
+    "l": 0
+  },
+  "by_skill": {
+    "phantom": 1.0,
+    "water": null,
+    "judgement": 1.0
+  },
+  "items": [
+    {
+      "event_id": "E1",
+      "zone_id": "C1B",
+      "result": "fixed_right",
+      "points": 1.0
+    },
+    {
+      "event_id": "E2",
+      "zone_id": "LAB",
+      "result": "fixed_right",
+      "points": 1.0
+    }
+  ],
+  "ghost": null
+}

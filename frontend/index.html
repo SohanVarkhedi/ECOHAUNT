@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Warden</title></head>
+<body style="font:16px system-ui;padding:24px;background:#0d1522;color:#e7ecf4">
+<!-- Frontend: replace this page with the PhishVerse game shell (index.html from web/) in your first PR. -->
+<h1>Night Warden (placeholder)</h1>
+<p id="s">Connecting…</p>
+<script src="js/net.js"></script>
+<script>
+(async()=>{const s=document.getElementById('s');
+ const z=await Net.get('/api/zones');s.textContent=`${Net.MOCK?'Mock':'Live'} mode · ${z.length} zones loaded`;
+ const g=await Net.startSession({level_id:'level1',mode:'assisted',player:'Test'});
+ g.on('tick',m=>s.textContent=`Clock ${m.clock} · step ${m.step}`);g.on('alert',a=>console.log('alert',a));
+})().catch(e=>document.getElementById('s').textContent='Error: '+e.message);
+</script></body></html>

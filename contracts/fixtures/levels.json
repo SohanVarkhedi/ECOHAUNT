@@ -1,0 +1,37 @@
+[
+  {
+    "level_id": "level1",
+    "n": 1,
+    "title": "First shift",
+    "blurb": "Learn the radio and switch off a classroom left on.",
+    "minutes": 4
+  },
+  {
+    "level_id": "level2",
+    "n": 2,
+    "title": "Phantom loads",
+    "blurb": "Friday night: a lab and a staffroom left running.",
+    "minutes": 5
+  },
+  {
+    "level_id": "level3",
+    "n": 3,
+    "title": "Water night",
+    "blurb": "Leaks, drips and a pump that won't stop.",
+    "minutes": 5
+  },
+  {
+    "level_id": "level4",
+    "n": 4,
+    "title": "Is it really waste?",
+    "blurb": "Rehearsals, servers and a slowly failing AC.",
+    "minutes": 6
+  },
+  {
+    "level_id": "level5",
+    "n": 5,
+    "title": "Night shift challenge",
+    "blurb": "Random faults across the whole school. Race the AI warden.",
+    "minutes": 5
+  }
+]

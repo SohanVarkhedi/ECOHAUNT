@@ -1,0 +1,8 @@
+{
+  "type": "zone_update",
+  "zone_id": "LAB",
+  "status": "normal",
+  "ratio": 1.1,
+  "energy_kwh": 0.2,
+  "expected_kwh": 0.18
+}

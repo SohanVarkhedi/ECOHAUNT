@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data_engine/out/*
+!data_engine/out/.gitkeep
+*.db
+*.sqlite
+.env
+node_modules/
+.DS_Store
+wheels/
+.claude/settings.local.json

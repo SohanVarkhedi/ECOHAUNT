@@ -65,6 +65,16 @@ TEMPLATES: dict[tuple[str, str], dict[str, Any]] = {
         "fix_effectiveness": (0.75, 0.90, 1.0),
         "assumptions": ["tariff", "recurrence_phantom", "fix_effectiveness_schedule", "emission_factor"],
     },
+    ("C1B", "empty_but_powered"): {
+        "title": "Add last-out switch-off checklist and occupancy sensor in Classroom 1B",
+        "detail": (
+            "Classroom 1B lights and ceiling fans were left running at near-normal load with nobody inside. "
+            "Add a 'last out switches off' checklist and an occupancy sensor on the lighting and fan circuit."
+        ),
+        "events_per_year": 30,
+        "fix_effectiveness": (0.75, 0.90, 1.0),
+        "assumptions": ["tariff", "recurrence_empty_but_powered", "fix_effectiveness_schedule", "emission_factor"],
+    },
     ("STAFF", "phantom_load"): {
         "title": "Put staffroom AC and water cooler on an after-hours timer",
         "detail": (
@@ -202,7 +212,7 @@ def explanation_for(
     if label == "empty_but_powered":
         return (
             f"{zname}: {a_fmt} {unit} in 15 min at {clock}, expected {e_fmt}. "
-            "Zone is empty after scheduled activity but heavy loads are still running."
+            "Zone is empty, but lights or equipment are still running at near-normal load."
         )
     if not occupied and not scheduled:
         return (

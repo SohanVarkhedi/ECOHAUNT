@@ -98,6 +98,14 @@ def _replay_ghost(night: dict[str, Any], ghost_doc: dict[str, Any], base_inr: fl
     }
 
 
+def load_ghost_file(night_id: str, out_dir: Path) -> dict[str, Any] | None:
+    """Return parsed data_engine/out/ghost_<night_id>.json if present, else None."""
+    ghost_file = out_dir / f"ghost_{night_id}.json"
+    if ghost_file.exists():
+        return json.loads(ghost_file.read_text(encoding="utf-8"))
+    return None
+
+
 def build_comparison(night_id: str, db_path: Path, out_dir: Path) -> dict[str, Any]:
     """Build 4-bar comparison (nobody, rookie, assisted, ai_warden) for one night."""
     night = _load_night_by_id(night_id)
@@ -139,9 +147,8 @@ def build_comparison(night_id: str, db_path: Path, out_dir: Path) -> dict[str, A
             sim = _simulate_policy(night, mode)
             entries.append({"key": mode, "label": label, "source": "simulated", **sim})
 
-    ghost_file = out_dir / f"ghost_{night['night_id']}.json"
-    if ghost_file.exists():
-        ghost_doc = json.loads(ghost_file.read_text(encoding="utf-8"))
+    ghost_doc = load_ghost_file(night["night_id"], out_dir)
+    if ghost_doc is not None:
         g = _replay_ghost(night, ghost_doc, base_inr, base_kwh, base_l)
         entries.append({"key": "ai_warden", "label": "AI warden", "source": "ghost", **g})
     else:

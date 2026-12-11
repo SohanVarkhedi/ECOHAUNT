@@ -806,6 +806,61 @@ def test_sohan_real_outputs_served_without_fixture_fallback():
     assert got_summ["kpis"]["open_alerts"] == len(real_anoms)
 
 
+def test_level1_c1b_empty_but_powered_label_and_scoring():
+    """Level 1 C1B fault uses empty_but_powered label, has matching recommendation template, and scores properly."""
+    night = load_night("level1")
+    e1 = next(e for e in night["events"] if e["event_id"] == "E1")
+    assert e1["zone_id"] == "C1B"
+    assert e1["scenario"] == "empty_but_powered"
+    assert ("C1B", "empty_but_powered") in recommend.TEMPLATES
+
+    w = World(night)
+    for _ in range(7):  # step 6 = 19:30
+        w.step()
+    out = w.apply_action("C1B-LIGHT-1", "switch_off")
+    assert out["result"] == "fixed_right"
+    assert out["points"] == 1.0
+    assert "Classroom 1B" in out["recommendation"]["text"]
+    rep = w.report()
+    assert rep["by_skill"]["phantom"] == 1.0
+    assert rep["totals"]["points"] == rep["totals"]["max_points"] == 2.0
+
+
+def test_rl_and_ghost_prewired_live_and_fixture_fallback(tmp_path: Path, monkeypatch):
+    """/api/analytics/rl, /api/ghost/{night_id}, and /api/results/comparison read out/ when present, else fallback."""
+    import json
+
+    empty_out = tmp_path / "out"
+    empty_out.mkdir()
+    monkeypatch.setattr(main, "OUT", empty_out)
+    monkeypatch.setattr(main, "DB_PATH", tmp_path / "no.db")
+    client = TestClient(main.app)
+
+    # 1. Absent from out/ -> fixture fallback & headless simulated ai_warden
+    fx_rl = json.loads((FIXTURES / "rl.json").read_text(encoding="utf-8"))
+    fx_ghost = json.loads((FIXTURES / "ghost_level5_seed42.json").read_text(encoding="utf-8"))
+    assert client.get("/api/analytics/rl").json() == fx_rl
+    assert client.get("/api/ghost/seed42").json() == fx_ghost
+    comp_sim = client.get("/api/results/comparison?night_id=seed42").json()
+    ai_sim = next(e for e in comp_sim["entries"] if e["key"] == "ai_warden")
+    assert ai_sim["source"] == "simulated"
+
+    # 2. Present in out/ -> live rl.json and ghost_seed42.json used directly
+    live_rl = dict(fx_rl, episodes=99999)
+    live_ghost = dict(fx_ghost, score={"points": 4.5, "inr_saved": 1234.5})
+    (empty_out / "rl.json").write_text(json.dumps(live_rl), encoding="utf-8")
+    (empty_out / "ghost_seed42.json").write_text(json.dumps(live_ghost), encoding="utf-8")
+
+    assert client.get("/api/analytics/rl").json()["episodes"] == 99999
+    assert client.get("/api/ghost/seed42").json()["score"]["points"] == 4.5
+    comp_live = client.get("/api/results/comparison?night_id=seed42").json()
+    ai_live = next(e for e in comp_live["entries"] if e["key"] == "ai_warden")
+    assert ai_live["source"] == "ghost"
+    assert ai_live["points"] == 4.5
+    assert ai_live["inr_saved"] == 1234.5
+
+
+
 
 
 

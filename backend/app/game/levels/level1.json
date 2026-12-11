@@ -30,7 +30,7 @@
         "C1B-LIGHT-1",
         "C1B-FAN-1"
       ],
-      "scenario": "phantom_load",
+      "scenario": "empty_but_powered",
       "effect": {
         "on": true
       },

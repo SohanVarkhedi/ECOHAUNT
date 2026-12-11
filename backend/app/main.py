@@ -286,7 +286,10 @@ def model_card():
 
 @app.get("/api/ghost/{night_id}")
 def ghost(night_id: str):
-    return real_or_fixture(_out, "ghost_level5_seed42.json", f"ghost_{night_id}.json")
+    doc = results.load_ghost_file(night_id, OUT)
+    if doc is not None:
+        return doc
+    return fixture("ghost_level5_seed42.json")
 
 
 @app.get("/api/join")

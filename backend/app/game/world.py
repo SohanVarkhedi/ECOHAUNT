@@ -92,7 +92,7 @@ _RANDOM_FAULTS: list[dict[str, Any]] = [
     {
         "zone_id": "C1B",
         "device_ids": ["C1B-LIGHT-1", "C1B-FAN-1"],
-        "scenario": "phantom_load",
+        "scenario": "empty_but_powered",
         "effect": {"on": True},
         "best_action": "switch_off",
         "ok_actions": ["set_timer"],

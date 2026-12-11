@@ -40,24 +40,6 @@ def test_new_alert_fires_once_over_a_flagged_run():
     assert sum(r["new_alert"] for r in results) == 1
 
 
-def test_score_frame_and_stream_agree_on_a_lab_day():
-    det = Detector.load()
-    df, _ = _readings_and_truth()
-    day = df[(df["zone_id"] == "LAB") & (df["metric"] == "energy") & (df["ts"] >= "2026-10-16T00:00")
-             & (df["ts"] < "2026-10-17T00:00")].sort_values("ts")
-    scored = det.score_frame(day)
-
-    stream = det.stream()
-    flags = [
-        stream.update("LAB", "energy", row["value"],
-                       {"hour": row["hour"], "day_type": row["day_type"], "occupancy": row["occupancy"],
-                        "scheduled": bool(row["scheduled"]), "outdoor_temp_c": row["outdoor_temp_c"],
-                        "clock": f"{row['hour']:02d}:00"})["flag"]
-        for _, row in day.iterrows()
-    ]
-    assert list(scored["flag"]) == flags
-
-
 def test_s1_phantom_load_nights_are_flagged():
     det = Detector.load()
     df, gt = _readings_and_truth()

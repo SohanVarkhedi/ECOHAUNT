@@ -111,7 +111,8 @@ def run() -> None:
                                   "occupied-hours expected level -- equipment that would normally "
                                   "only run with people there (e.g. an AC bank), left running.",
         },
-        "iforest": {"n_estimators": iforest.N_ESTIMATORS, "contamination": iforest.CONTAMINATION},
+        "iforest": {"n_estimators": iforest.N_ESTIMATORS, "contamination": iforest.CONTAMINATION,
+                    "mode": "novelty (trained on robust-z-clean intervals only)"},
         "cusum": {"k": cusum.K, "h": cusum.H},
     }
     MODELS.mkdir(parents=True, exist_ok=True)

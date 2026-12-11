@@ -109,9 +109,8 @@ class _Stream:
 
         iforest_flag = False
         if flag and metric in det.iforest_models:
-            iforest_row = {"zone_id": zone_id, "metric": metric, "value": value, "expected": expected,
-                            "residual": residual, "robust_z": robust_z, "hour": hour, "active": active,
-                            "day_type": day_type}
+            iforest_row = {"zone_id": zone_id, "metric": metric, "value": value, "hour": hour,
+                            "active": active, "occupancy": occupancy, "day_type": day_type}
             iforest_flag, _score = iforest.score_one(det.iforest_models, iforest_row, det.robust_rows)
 
         typical_occupied = det.typical_occupied.get((zone_id, metric))

@@ -252,7 +252,14 @@ def _apply_action(world: World, action: str, warden_zone: str, obs_now: _ZoneObs
         return NOTHING_TO_FIX_PENALTY, warden_zone
     act = LABEL_ACTION.get(obs_now.label[warden_zone], "set_timer")
     outcome = world.apply_action(device_id, act)
-    obs_now.mark_mitigated(warden_zone, metric)
+    # World.apply_action mitigates the *whole event* the device belongs to (all its
+    # device_ids), and an event's devices can span both metrics of a zone (e.g. PUMP's
+    # overflow event is ["PUMP-PUMP-1" (energy), "PUMP-TANK-1" (water)]) -- fixing one metric's
+    # device can silently zero the other metric's reading too. Mark both metrics of this zone
+    # mitigated, not just the one the fix targeted, or the untouched metric keeps reading the
+    # stale action-free probe trace after the real reading has already changed underneath it.
+    obs_now.mark_mitigated(warden_zone, "energy")
+    obs_now.mark_mitigated(warden_zone, "water")
     actions_log.append({"step": step, "device_id": device_id, "action": act})
     reward = outcome["inr_effect"] + outcome["points"] * POINTS_TO_INR
     return reward, warden_zone

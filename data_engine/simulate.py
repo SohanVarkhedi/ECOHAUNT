@@ -125,14 +125,21 @@ def generate_history(con: sqlite3.Connection, weeks: int = 8, seed: int = 7) -> 
             occupancy = int(rng.poisson(CAPACITY["LAB"])) if scheduled else 0
             occupied = occupancy > 0
             phantom = any(s <= cur_dt < e for s, e in S1_WINDOWS)
+            # A true phantom load: PCs/monitors on standby plus chargers, not the PC bank or ACs
+            # actually running -- roughly 15-30% of LAB's occupied-hours load (PC bank + lights +
+            # all ACs), not a full one.
+            occupied_load_kw = (devs["pc_bank"][0]["rated_kw"] + devs["tube_light"][0]["rated_kw"]
+                                 + sum(ac["rated_kw"] for ac in devs["ac"]))
+            phantom_kw = occupied_load_kw * rng.uniform(0.15, 0.30) if phantom else 0.0
             devices = [
                 {"kw": devs["server"][0]["rated_kw"], "flow_lpm": 0, "on": True},
                 {"kw": devs["tube_light"][0]["rated_kw"], "flow_lpm": 0, "on": occupied},
-                {"kw": devs["pc_bank"][0]["rated_kw"], "flow_lpm": 0, "on": occupied or phantom},
+                {"kw": devs["pc_bank"][0]["rated_kw"], "flow_lpm": 0, "on": occupied},
                 {"kw": devs["projector"][0]["rated_kw"], "flow_lpm": 0, "on": occupied and rng.random() < 0.5},
+                {"kw": phantom_kw, "flow_lpm": 0, "on": phantom},
             ]
             for ac in devs["ac"]:
-                devices.append({"kw": ac["rated_kw"], "flow_lpm": 0, "on": (occupied and outdoor_temp > 24) or phantom})
+                devices.append({"kw": ac["rated_kw"], "flow_lpm": 0, "on": occupied and outdoor_temp > 24})
             r = zone_reading(devices, rng)
             emit(ts, "LAB", "energy", r["energy_kwh"], occupancy, scheduled, day_type, hour, outdoor_temp)
             if phantom:

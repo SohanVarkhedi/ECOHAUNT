@@ -103,7 +103,16 @@ def run() -> None:
         },
         "robust_z": {"threshold": robust.Z_THRESHOLD,
                      "persist": {"energy": robust.PERSIST_ENERGY, "water_night": robust.PERSIST_WATER_NIGHT}},
-        "iforest": {"n_estimators": iforest.N_ESTIMATORS, "contamination": iforest.CONTAMINATION},
+        "label_definitions": {
+            "phantom_load": "Unoccupied energy use under half the zone's typical occupied-hours "
+                             "expected level -- a standby/leftover draw (e.g. monitors on standby "
+                             "plus chargers), not equipment actually running.",
+            "empty_but_powered": "Unoccupied energy use at or above half the zone's typical "
+                                  "occupied-hours expected level -- equipment that would normally "
+                                  "only run with people there (e.g. an AC bank), left running.",
+        },
+        "iforest": {"n_estimators": iforest.N_ESTIMATORS, "contamination": iforest.CONTAMINATION,
+                    "mode": "novelty (trained on robust-z-clean intervals only)"},
         "cusum": {"k": cusum.K, "h": cusum.H},
     }
     MODELS.mkdir(parents=True, exist_ok=True)

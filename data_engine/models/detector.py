@@ -74,7 +74,12 @@ class _Stream:
         self.det = det
         self.state: dict = {}  # (zone_id, metric) -> {"run": int, "flag": bool}
 
-    def update(self, zone_id: str, metric: str, value: float, ctx: dict) -> dict:
+    def update(self, zone_id: str, metric: str, value: float, ctx: dict, expected_override: float | None = None) -> dict:
+        """expected_override: skip the GBR/median baseline call and use this value instead.
+        The baseline's prediction depends only on (zone, metric, day_type, hour, occupancy,
+        scheduled, outdoor_temp_c) -- never on anything a player/warden does -- so a caller
+        replaying many steps up front (analytics.rl_agent) can batch-predict a whole night's
+        expected values once instead of one slow single-row model call per step."""
         det = self.det
         hour, day_type = ctx["hour"], ctx["day_type"]
         occupancy, scheduled = ctx["occupancy"], ctx["scheduled"]
@@ -86,13 +91,16 @@ class _Stream:
             return {"expected": round(expected, 4), "residual": round(value - expected, 4), "robust_z": 0.0,
                     "iforest": False, "flag": False, "new_alert": False, "confidence": None, "label": None}
 
-        row = {"zone_id": zone_id, "metric": metric, "hour": hour, "day_type": day_type,
-               "occupancy": occupancy, "occupied": occupied, "scheduled": int(bool(scheduled)),
-               "outdoor_temp_c": ctx["outdoor_temp_c"], "clock": ctx.get("clock", f"{hour:02d}:00")}
-        if metric in det.gbr_models:
-            expected = baseline.predict_gbr_one(det.gbr_models, row)
+        if expected_override is not None:
+            expected = expected_override
         else:
-            expected = baseline.predict_one(det.baseline_index, zone_id, metric, day_type, hour, active)
+            row = {"zone_id": zone_id, "metric": metric, "hour": hour, "day_type": day_type,
+                   "occupancy": occupancy, "occupied": occupied, "scheduled": int(bool(scheduled)),
+                   "outdoor_temp_c": ctx["outdoor_temp_c"], "clock": ctx.get("clock", f"{hour:02d}:00")}
+            if metric in det.gbr_models:
+                expected = baseline.predict_gbr_one(det.gbr_models, row)
+            else:
+                expected = baseline.predict_one(det.baseline_index, zone_id, metric, day_type, hour, active)
         residual = value - expected
         stats = det.robust_index.get((zone_id, metric, active))
         robust_z = robust.z_one(residual, stats)
@@ -109,9 +117,8 @@ class _Stream:
 
         iforest_flag = False
         if flag and metric in det.iforest_models:
-            iforest_row = {"zone_id": zone_id, "metric": metric, "value": value, "expected": expected,
-                            "residual": residual, "robust_z": robust_z, "hour": hour, "active": active,
-                            "day_type": day_type}
+            iforest_row = {"zone_id": zone_id, "metric": metric, "value": value, "hour": hour,
+                            "active": active, "occupancy": occupancy, "day_type": day_type}
             iforest_flag, _score = iforest.score_one(det.iforest_models, iforest_row, det.robust_rows)
 
         typical_occupied = det.typical_occupied.get((zone_id, metric))

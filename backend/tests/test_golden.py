@@ -37,7 +37,17 @@ def _match(fx, got, path="$"):
             else:
                 errs += _match(v, got[k], f"{path}.{k}")
     elif isinstance(fx, list) and fx and got:
-        errs += _match(fx[0], got[0], f"{path}[0]")
+        sample = fx[0]
+        if isinstance(sample, dict):
+            # A field that is null in any fixture list element is nullable across items (e.g. zones[].alert_id).
+            merged = dict(sample)
+            for item in fx[1:]:
+                if isinstance(item, dict):
+                    for k, v in item.items():
+                        if v is None and k in merged:
+                            merged[k] = None
+            sample = merged
+        errs += _match(sample, got[0], f"{path}[0]")
     return errs
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 from backend.app.game.world import World, load_night, random_night
+from backend.app.session import Session
 
 
 def test_bug1_pump_overflow_does_not_double_count_water():
@@ -62,3 +63,91 @@ def test_bug1_pump_overflow_does_not_double_count_water():
                     assert 1200.0 <= pz["water_l"] <= 2400.0
                     break
             break
+
+
+def test_bug2_session_alert_state_per_metric_rookie_and_null():
+    """Water alert survives a normal energy tick; clears when water clears; rookie has no alert_ids; normal is None."""
+
+    class _WaterThenClearStream:
+        def __init__(self):
+            self.water_calls = 0
+
+        def update(self, zone_id, metric, value, ctx):
+            if zone_id == "WASH" and metric == "water":
+                self.water_calls += 1
+                if self.water_calls == 1:
+                    return {
+                        "expected": 0.0,
+                        "residual": value,
+                        "robust_z": 9.0,
+                        "iforest": True,
+                        "flag": True,
+                        "new_alert": True,
+                        "confidence": "high",
+                        "label": "night_leak",
+                    }
+                if self.water_calls == 2:
+                    # Leak continues on tick 2 (new_alert=False, flag=True)
+                    return {
+                        "expected": 0.0,
+                        "residual": value,
+                        "robust_z": 9.0,
+                        "iforest": True,
+                        "flag": True,
+                        "new_alert": False,
+                        "confidence": "high",
+                        "label": "night_leak",
+                    }
+                # Tick 3: water clears
+                return {
+                    "expected": 0.0,
+                    "residual": 0.0,
+                    "robust_z": 0.0,
+                    "iforest": False,
+                    "flag": False,
+                    "new_alert": False,
+                    "confidence": None,
+                    "label": None,
+                }
+            # All energy ticks (including WASH energy) are normal
+            return {
+                "expected": 0.1,
+                "residual": 0.0,
+                "robust_z": 0.0,
+                "iforest": False,
+                "flag": False,
+                "new_alert": False,
+                "confidence": None,
+                "label": None,
+            }
+
+    class _FakeDet:
+        def stream(self):
+            return _WaterThenClearStream()
+
+    # Assisted mode: water alert appears on tick 1, survives tick 2 normal energy, clears on tick 3
+    s = Session(load_night("level3"), mode="assisted", detector=_FakeDet())
+    msgs1 = s.tick()
+    tick1 = msgs1[0]
+    wash1 = next(z for z in tick1["zones"] if z["zone_id"] == "WASH")
+    c1a1 = next(z for z in tick1["zones"] if z["zone_id"] == "C1A")
+    assert wash1["alert_id"] is not None and wash1["alert_id"].startswith("A")
+    assert c1a1["alert_id"] is None  # never ""
+    assert any(m["type"] == "alert" and m["zone_id"] == "WASH" and m["metric"] == "water" for m in msgs1[1:])
+
+    msgs2 = s.tick()
+    wash2 = next(z for z in msgs2[0]["zones"] if z["zone_id"] == "WASH")
+    assert wash2["alert_id"] == wash1["alert_id"], "water alert was wiped by normal energy tick"
+
+    msgs3 = s.tick()
+    wash3 = next(z for z in msgs3[0]["zones"] if z["zone_id"] == "WASH")
+    assert wash3["alert_id"] is None, "water alert did not clear when water flag turned off"
+
+    # Rookie mode: no alert messages AND no alert_id on any zone
+    sr = Session(load_night("level3"), mode="rookie", detector=_FakeDet())
+    rm1 = sr.tick()
+    assert len(rm1) == 1 and rm1[0]["type"] == "tick"
+    assert all(z["alert_id"] is None for z in rm1[0]["zones"])
+    rm2 = sr.tick()
+    assert all(z["alert_id"] is None for z in rm2[0]["zones"])
+

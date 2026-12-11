@@ -95,7 +95,7 @@ class Session:
         self.stream = self.detector.stream()
 
         self._alert_seq = 0
-        self._active_alerts: dict[str, str] = {}  # zone_id -> alert_id
+        self._active_alerts: dict[tuple[str, str], str] = {}  # (zone_id, metric) -> alert_id
         self._last_zone_state: dict[str, dict[str, Any]] = {}
 
         zones_cfg = _load_school_config()
@@ -131,6 +131,15 @@ class Session:
         self._alert_seq += 1
         return f"A{self._alert_seq:04d}"
 
+    def _zone_alert_id(self, zone_id: str) -> str | None:
+        if self.mode == "rookie":
+            return None
+        return (
+            self._active_alerts.get((zone_id, "energy"))
+            or self._active_alerts.get((zone_id, "water"))
+            or None
+        )
+
     def build_report(self) -> dict[str, Any]:
         rep = self.world.report()
         rep["type"] = "report"
@@ -165,16 +174,14 @@ class Session:
             expected_kwh: float | None = None
             water_l: float | None = None
             expected_l: float | None = None
-            zone_alert_id = self._active_alerts.get(zid, "")
 
             if "energy" in metrics:
                 res_e = self.stream.update(zid, "energy", z["energy_kwh"], ctx)
                 expected_kwh = round(float(res_e["expected"]), 4)
                 if res_e.get("new_alert"):
-                    aid = self._next_alert_id()
-                    self._active_alerts[zid] = aid
-                    zone_alert_id = aid
                     if self.mode != "rookie":
+                        aid = self._next_alert_id()
+                        self._active_alerts[(zid, "energy")] = aid
                         alerts.append(
                             {
                                 "type": "alert",
@@ -200,19 +207,17 @@ class Session:
                                 ),
                             }
                         )
-                elif not res_e.get("flag") and zid in self._active_alerts:
-                    self._active_alerts.pop(zid, None)
-                    zone_alert_id = ""
+                elif not res_e.get("flag"):
+                    self._active_alerts.pop((zid, "energy"), None)
 
             if "water" in metrics:
                 water_l = z["water_l"]
                 res_w = self.stream.update(zid, "water", z["water_l"], ctx)
                 expected_l = round(float(res_w["expected"]), 2)
                 if res_w.get("new_alert"):
-                    aid = self._next_alert_id()
-                    self._active_alerts[zid] = aid
-                    zone_alert_id = aid
                     if self.mode != "rookie":
+                        aid = self._next_alert_id()
+                        self._active_alerts[(zid, "water")] = aid
                         alerts.append(
                             {
                                 "type": "alert",
@@ -238,6 +243,10 @@ class Session:
                                 ),
                             }
                         )
+                elif not res_w.get("flag"):
+                    self._active_alerts.pop((zid, "water"), None)
+
+            zone_alert_id = self._zone_alert_id(zid)
 
             z_entry = {
                 "zone_id": zid,
@@ -280,7 +289,11 @@ class Session:
         outcome = self.world.apply_action(device_id, action)
         outcome["type"] = "outcome"
         if outcome["result"] in ("fixed_right", "partial_fix") and action != "leave_on":
-            self._active_alerts.pop(outcome["zone_id"], None)
+            zid = outcome["zone_id"]
+            if outcome.get("kwh_saved", 0.0) > 0 or outcome.get("l_saved", 0.0) == 0:
+                self._active_alerts.pop((zid, "energy"), None)
+            if outcome.get("l_saved", 0.0) > 0:
+                self._active_alerts.pop((zid, "water"), None)
 
         db.insert_decision(
             {
@@ -307,7 +320,7 @@ class Session:
         energy = float(z.get("energy_kwh", 0.0))
         expected = float(z.get("expected_kwh", 0.0))
         ratio = round(energy / expected, 2) if expected > 1e-6 else 1.0
-        status = "alert" if self._active_alerts.get(zone_id) else "normal"
+        status = "alert" if self._zone_alert_id(zone_id) else "normal"
         return {
             "type": "zone_update",
             "zone_id": zone_id,

@@ -614,20 +614,33 @@ class World:
         zname = ZONE_NAMES.get(zone_id, zone_id)
         scenario = ev["scenario"] if ev else "unusual"
 
+        saved_parts: list[str] = []
+        if kwh_saved > 0:
+            saved_parts.append(f"{kwh_saved:.1f} kWh")
+        if l_saved > 0:
+            saved_parts.append(f"{l_saved:,.0f} L")
+        saved_phrase = " and ".join(saved_parts)
+
         if result == "false_alarm":
             msg = f"False alarm in {zname}: {device_id} was legitimate or already normal."
         elif action == "leave_on":
             msg = f"Left {device_id} on in {zname}."
         elif action == "report_maintenance":
-            msg = (
-                f"Maintenance ticket logged for {zname} ({device_id}). "
-                f"Stops the issue shortly, saving about {kwh_saved:.1f} kWh and {l_saved:.0f} L before morning."
-            )
+            if saved_phrase:
+                msg = (
+                    f"Maintenance ticket logged for {zname} ({device_id}). "
+                    f"Stops the issue shortly, saving about {saved_phrase} before morning."
+                )
+            else:
+                msg = f"Maintenance ticket logged for {zname} ({device_id})."
         else:
-            msg = (
-                f"{action.replace('_', ' ').capitalize()} applied on {device_id} in {zname}. "
-                f"Saves about {kwh_saved:.1f} kWh before morning."
-            )
+            if saved_phrase:
+                msg = (
+                    f"{action.replace('_', ' ').capitalize()} applied on {device_id} in {zname}. "
+                    f"Saves about {saved_phrase} before morning."
+                )
+            else:
+                msg = f"{action.replace('_', ' ').capitalize()} applied on {device_id} in {zname}."
 
         rec = outcome_recommendation(
             zone_id=zone_id,

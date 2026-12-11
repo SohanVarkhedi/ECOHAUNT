@@ -221,8 +221,13 @@ def outcome_recommendation(
 ) -> dict[str, Any]:
     """Build the recommendation object embedded in ws_outcome.json."""
     tpl = _template_for(zone_id, scenario)
-    eff_kwh = max(kwh_per_event, 2.0 if scenario not in ("night_leak", "overflow") else 0.0)
-    eff_l = max(l_per_event, 200.0 if scenario in ("night_leak", "overflow") else 0.0)
+    eff_kwh = max(0.0, float(kwh_per_event))
+    eff_l = max(0.0, float(l_per_event))
+    if eff_kwh <= 0.0 and eff_l <= 0.0:
+        return {
+            "text": tpl["detail"],
+            "estimated_annual_inr": {"p10": 0, "p50": 0, "p90": 0},
+        }
     est = estimate_annual_savings(
         kwh_per_event=eff_kwh,
         l_per_event=eff_l,

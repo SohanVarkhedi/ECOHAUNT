@@ -561,6 +561,36 @@ def test_med4_console_feed_actual_delta_kw_and_post_action_zone_update():
     assert zupd["status"] == "normal"
 
 
+def test_med5_water_outcome_reports_litres_and_false_alarm_zero_estimated():
+    """Water actions report litres saved (not 0.0 kWh); false alarms show 0 estimated annual savings."""
+    w3 = World(load_night("level3"))
+    for _ in range(25):  # reach 00:00 (step 24), WASH-CISTERN-1 leak active
+        w3.step()
+
+    o_sw = w3.apply_action("WASH-CISTERN-1", "switch_off")
+    assert o_sw["l_saved"] > 0
+    assert "0.0 kWh" not in o_sw["message"]
+    assert "L" in o_sw["message"]
+    assert f"{o_sw['l_saved']:,.0f} L" in o_sw["message"]
+
+    # report_maintenance on water-only leak also omits 0.0 kWh
+    w3m = World(load_night("level3"))
+    for _ in range(25):
+        w3m.step()
+    o_rm = w3m.apply_action("WASH-CISTERN-1", "report_maintenance")
+    assert o_rm["l_saved"] > 0
+    assert "0.0 kWh" not in o_rm["message"]
+    assert f"{o_rm['l_saved']:,.0f} L" in o_rm["message"]
+
+    # False alarm must show 0 estimated annual savings (no 2.0 kWh floor)
+    w1 = World(load_night("level1"))
+    w1.step()
+    o_fa = w1.apply_action("C1A-LIGHT-1", "switch_off")
+    assert o_fa["result"] == "false_alarm"
+    assert o_fa["recommendation"]["estimated_annual_inr"] == {"p10": 0, "p50": 0, "p90": 0}
+
+
+
 
 
 

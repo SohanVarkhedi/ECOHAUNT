@@ -282,4 +282,64 @@ def test_bug4_leaderboard_exploit_and_false_alarms(tmp_path: Path, monkeypatch):
     assert lb_after[0]["points"] == s.world.score()["points"]
 
 
+def test_bug5_level4_genuine_false_alarm_does_not_lock_e2_and_waste_matches_on_devices():
+    """Wrong switch_off on AUDI-STAGE-1 during E1 must not lock it off for E2; waste only counts devices that are on."""
+    w = World(load_night("level4"))
+    # Step 0 (18:00): E1 (AUDI genuine: AUDI-STAGE-1, AUDI-SOUND-1) is active
+    t0 = w.step()
+    assert t0["clock"] == "18:00"
+    o_fa = w.apply_action("AUDI-STAGE-1", "switch_off")
+    assert o_fa["result"] == "false_alarm"
+
+    # Next step during E1 (18:15): AUDI-STAGE-1 is off for E1, AUDI-SOUND-1 remains on
+    t1 = w.step()
+    assert t1["clock"] == "18:15"
+    devs_e1 = {d["device_id"]: d for d in w.devices()}
+    assert devs_e1["AUDI-STAGE-1"]["on"] is False
+    assert devs_e1["AUDI-SOUND-1"]["on"] is True
+
+    # Advance to 20:45 (step 11), when E2 (AUDI empty_but_powered: AUDI-AC-1 + AUDI-STAGE-1) starts
+    wasted_before_e2 = 0.0
+    t_e2 = None
+    while True:
+        t = w.step()
+        if t["clock"] == "20:30":
+            wasted_before_e2 = w._kwh_wasted
+        if t["clock"] == "20:45":
+            t_e2 = t
+            break
+
+    assert t_e2 is not None
+    devs_e2 = {d["device_id"]: d for d in w.devices()}
+    # AUDI-STAGE-1 must NOT stay locked off for E2
+    assert devs_e2["AUDI-STAGE-1"]["on"] is True
+    assert devs_e2["AUDI-STAGE-1"]["kw"] == pytest.approx(2.0)
+    assert devs_e2["AUDI-AC-1"]["on"] is True
+    assert devs_e2["AUDI-AC-1"]["kw"] == pytest.approx(9.0)
+
+    # Waste added at 20:45 must equal sum of actual ON fault devices (AUDI E2: 11.0 kW + C1A E3: 1.8*1.45=2.61 kW)
+    expected_step_kw = (
+        devs_e2["AUDI-AC-1"]["kw"]
+        + devs_e2["AUDI-STAGE-1"]["kw"]
+        + devs_e2["C1A-AC-1"]["kw"]
+    )
+    assert (w._kwh_wasted - wasted_before_e2) == pytest.approx(expected_step_kw * 0.25, abs=1e-6)
+
+    # Also verify directly that if a device IS locked off (e.g. via set_timer), waste only counts ON devices
+    w2 = World(load_night("level4"))
+    w2._device_locked_off.add("AUDI-STAGE-1")
+    wasted_prev = 0.0
+    for _ in range(12):  # up to step 11 (20:45)
+        wasted_prev = w2._kwh_wasted
+        t = w2.step()
+    assert t["clock"] == "20:45"
+    devs2 = {d["device_id"]: d for d in w2.devices()}
+    assert devs2["AUDI-STAGE-1"]["on"] is False
+    assert devs2["AUDI-STAGE-1"]["kw"] == 0.0
+    # Only AUDI-AC-1 (9.0 kW) + C1A-AC-1 (2.61 kW) are actually on — AUDI-STAGE-1 (2.0 kW) must NOT be counted
+    expected_locked_kw = devs2["AUDI-AC-1"]["kw"] + devs2["C1A-AC-1"]["kw"]
+    assert (w2._kwh_wasted - wasted_prev) == pytest.approx(expected_locked_kw * 0.25, abs=1e-6)
+
+
+
 

@@ -344,6 +344,7 @@ class World:
         self._event_results: dict[str, dict[str, Any]] = {}  # event_id -> {result, points, ...}
         self._extra_false_alarms: list[dict[str, Any]] = []
         self._device_locked_off: set[str] = set()
+        self._event_devices_off: dict[str, set[str]] = {}  # event_id -> devices switched off for that event only
 
         # Cumulative measured totals
         self._kwh_saved: float = 0.0
@@ -385,14 +386,17 @@ class World:
             lpm = d["rated_lpm"]
         return kw, lpm
 
-    def _event_rates(self, ev: dict[str, Any]) -> tuple[float, float]:
+    def _event_rates(self, ev: dict[str, Any], respect_locks: bool = False) -> tuple[float, float]:
         """Return (total_kw, total_lpm) added by an event."""
         eff = ev.get("effect") or {}
+        ev_off = self._event_devices_off.get(ev["event_id"], ()) if respect_locks else ()
         total_kw = 0.0
         total_lpm = 0.0
         for did in ev.get("device_ids", []):
             d = self._devices.get(did)
             if not d:
+                continue
+            if respect_locks and (did in self._device_locked_off or did in ev_off):
                 continue
             kw, lpm = self._device_effect_rates(d, eff)
             total_kw += kw
@@ -430,15 +434,21 @@ class World:
             if not self._is_event_active(ev, step):
                 continue
             eff = ev.get("effect") or {}
+            ev_off = self._event_devices_off.get(ev["event_id"], ())
+            step_kw = 0.0
+            step_lpm = 0.0
             for did in ev.get("device_ids", []):
                 d = self._devices.get(did)
-                if not d or did in self._device_locked_off:
+                if not d or did in self._device_locked_off or did in ev_off:
                     continue
                 is_on = bool(eff.get("on", True))
                 kw, lpm = self._device_effect_rates(d, eff)
                 d["on"] = is_on
                 d["kw"] = kw
                 d["flow_lpm"] = lpm
+                if is_on:
+                    step_kw += kw
+                    step_lpm += lpm
 
             if ev["scenario"] == "genuine":
                 # Genuine events with non-always-on devices represent scheduled evening activity
@@ -452,10 +462,9 @@ class World:
                 prev_occ, prev_sched = zone_ctx[ev["zone_id"]]
                 zone_ctx[ev["zone_id"]] = (max(prev_occ, occ), prev_sched or sched)
             else:
-                # Accumulate actual waste during this step for unfixed fault events
-                ev_kw, ev_lpm = self._event_rates(ev)
-                self._kwh_wasted += ev_kw * STEP_HOURS
-                self._l_wasted += ev_lpm * STEP_MINUTES
+                # Accumulate actual waste during this step only for fault devices that are actually on
+                self._kwh_wasted += step_kw * STEP_HOURS
+                self._l_wasted += step_lpm * STEP_MINUTES
 
         return zone_ctx
 
@@ -534,8 +543,12 @@ class World:
                 pts = POINTS[result]
                 if ev["scenario"] == "genuine":
                     if action != "leave_on":
-                        # Player wrongly turned off a genuine load
-                        self._device_locked_off.add(device_id)
+                        # Player wrongly turned off a genuine load: only lock permanently if always_on;
+                        # otherwise scope the off-state to this event so later events aren't blocked.
+                        if dev and dev["always_on"]:
+                            self._device_locked_off.add(device_id)
+                        else:
+                            self._event_devices_off.setdefault(ev["event_id"], set()).add(device_id)
                         if dev:
                             dev["on"] = False
                             dev["kw"] = 0.0
@@ -543,6 +556,7 @@ class World:
                 else:
                     # Real fault event
                     if action in ("switch_off", "set_timer", "report_maintenance"):
+                        ev_kw, ev_lpm = self._event_rates(ev, respect_locks=True)
                         first_future = 0 if self._last_step < 0 else cur + 1
                         if action == "report_maintenance":
                             ready_step = first_future + 1  # stops after 1 full future step
@@ -560,7 +574,6 @@ class World:
                                     d["kw"] = 0.0
                                     d["flow_lpm"] = 0.0
 
-                        ev_kw, ev_lpm = self._event_rates(ev)
                         raw_kwh = ev_kw * STEP_HOURS * remaining_steps
                         raw_l = ev_lpm * STEP_MINUTES * remaining_steps
                         kwh_saved = round(raw_kwh, 2)

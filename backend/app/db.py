@@ -395,7 +395,7 @@ def get_best_session_run(
         "ROUND(SUM(l_saved), 1) AS l_saved, "
         "ROUND(SUM(inr_saved), 2) AS inr_saved "
         "FROM decisions "
-        "WHERE night_id = ? AND mode = ? AND (points != 0 OR inr_saved != 0) "
+        "WHERE night_id = ? AND mode = ? "
         "GROUP BY session_id, player "
         "ORDER BY points DESC, inr_saved DESC LIMIT 1"
     )
@@ -411,3 +411,15 @@ def get_best_session_run(
         "l_saved": float(row["l_saved"]),
         "inr_saved": float(row["inr_saved"]),
     }
+
+
+def clear_decisions(db_path: Path | None = None) -> int:
+    """Delete all rows from the decisions table (leaderboard + recorded human runs). Returns rows deleted."""
+    path = db_path or DB_PATH
+    if not Path(path).exists():
+        return 0
+    with _connect(path) as con:
+        cur = con.execute("DELETE FROM decisions")
+        deleted = cur.rowcount if cur.rowcount is not None else 0
+        con.commit()
+    return int(deleted)

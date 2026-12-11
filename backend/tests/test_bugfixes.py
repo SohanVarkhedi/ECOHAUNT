@@ -860,6 +860,67 @@ def test_rl_and_ghost_prewired_live_and_fixture_fallback(tmp_path: Path, monkeyp
     assert ai_live["inr_saved"] == 1234.5
 
 
+def test_finished_sessions_recorded_and_reset_demo(tmp_path: Path, monkeypatch):
+    """Finished rookie/assisted sessions record full plays in decisions; reset_demo clears them back to simulated."""
+    from backend.scripts.reset_demo import reset_demo
+
+    db_file = _make_seeded_db(tmp_path)
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    monkeypatch.setattr(db, "DB_PATH", db_file)
+    monkeypatch.setattr(main, "DB_PATH", db_file)
+    monkeypatch.setattr(main, "OUT", out_dir)
+    client = TestClient(main.app)
+
+    # Before any human play -> both rookie and assisted fall back to simulated
+    comp0 = {e["key"]: e for e in client.get("/api/results/comparison?night_id=level1").json()["entries"]}
+    assert comp0["rookie"]["source"] == "simulated"
+    assert comp0["assisted"]["source"] == "simulated"
+
+    # 1. Play a full rookie session (misses E1, leaves E2 genuine alone) -> finishes with dawn report
+    sr = Session(load_night("level1"), mode="rookie", player="RookieP")
+    for _ in range(55):
+        msgs = sr.tick()
+        if any(m["type"] == "report" for m in msgs):
+            break
+
+    # 2. Play a full assisted session (fixes E1, leaves E2 genuine alone) -> finishes with dawn report
+    sa = Session(load_night("level1"), mode="assisted", player="AssistedP")
+    acted = False
+    for _ in range(55):
+        msgs = sa.tick()
+        if not acted and msgs[0]["type"] == "tick" and msgs[0]["clock"] == "20:00":
+            sa.act("C1B-LIGHT-1", "switch_off")
+            acted = True
+        if any(m["type"] == "report" for m in msgs):
+            break
+
+    # Both rookie and assisted bars in /api/results/comparison now use real decisions!
+    comp1 = {e["key"]: e for e in client.get("/api/results/comparison?night_id=level1").json()["entries"]}
+    assert comp1["rookie"]["source"] == "decisions"
+    assert comp1["rookie"]["points"] == 1.0  # E1 missed (0.0) + E2 genuine untouched (1.0)
+    assert comp1["rookie"]["inr_saved"] == 0.0
+    assert comp1["assisted"]["source"] == "decisions"
+    assert comp1["assisted"]["points"] == 2.0  # E1 fixed (1.0) + E2 genuine untouched (1.0)
+    assert comp1["assisted"]["inr_saved"] > 40.0
+
+    # Leaderboard also has both recorded players
+    lb = client.get("/api/leaderboard?night_id=level1").json()
+    assert len(lb) == 2
+
+    # reset_demo clears decisions + active sessions cleanly
+    main.sessions.SESSIONS["S-temp"] = sa
+    stats = reset_demo(db_path=db_file)
+    assert stats["sessions_cleared"] >= 1
+    assert stats["decisions_deleted"] >= 4
+    assert main.sessions.SESSIONS == {}
+    assert client.get("/api/leaderboard?night_id=level1").json() == []
+    comp2 = {e["key"]: e for e in client.get("/api/results/comparison?night_id=level1").json()["entries"]}
+    assert comp2["rookie"]["source"] == "simulated"
+    assert comp2["assisted"]["source"] == "simulated"
+
+
+
 
 
 

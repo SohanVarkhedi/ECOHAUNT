@@ -100,6 +100,8 @@ class Session:
         self._active_alerts: dict[tuple[str, str], str] = {}  # (zone_id, metric) -> alert_id
         self._last_zone_state: dict[str, dict[str, Any]] = {}
         self.last_delta_kw: float = 0.0
+        self._recorded_events: set[str] = set()
+        self._report_recorded: bool = False
 
         zones_cfg = _load_school_config()
         self._zone_metrics: dict[str, list[str]] = {
@@ -151,6 +153,30 @@ class Session:
         rep["mode"] = self.mode
         if self._ghost_data:
             rep["ghost"] = self._ghost_data.get("score")
+        if not self._report_recorded:
+            self._report_recorded = True
+            for it in rep.get("items", []):
+                eid = str(it.get("event_id", ""))
+                if eid.startswith("NONE-") or eid in self._recorded_events:
+                    continue
+                self._recorded_events.add(eid)
+                db.insert_decision(
+                    {
+                        "session_id": self.id,
+                        "player": self.player,
+                        "mode": self.mode,
+                        "night_id": self.world.night_id,
+                        "clock": "06:00",
+                        "zone_id": it["zone_id"],
+                        "device_id": f"DAWN-{eid}",
+                        "action": "leave_on",
+                        "result": it["result"],
+                        "points": it["points"],
+                        "kwh_saved": 0.0,
+                        "l_saved": 0.0,
+                        "inr_saved": 0.0,
+                    }
+                )
         return rep
 
     def tick(self) -> list[dict[str, Any]]:
@@ -314,6 +340,9 @@ class Session:
                 self._active_alerts.pop((zid, "water"), None)
 
         if outcome["points"] != 0.0 or outcome["kwh_saved"] != 0.0 or outcome["l_saved"] != 0.0:
+            eid = str(outcome.get("event_id", ""))
+            if eid and not eid.startswith("NONE-"):
+                self._recorded_events.add(eid)
             db.insert_decision(
                 {
                     "session_id": self.id,

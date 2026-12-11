@@ -29,11 +29,11 @@ python -m venv .venv
 # 2. Train anomaly detector -> data_engine/out/models/
 .\.venv\Scripts\python -m data_engine.models.train
 
-# 3. Run evaluation, Monte Carlo, 24h forecast, and RL ghost warden:
+# 3. Run evaluation, Monte Carlo, 24h forecast, and copy pre-trained RL artifacts (never train RL at demo time):
 .\.venv\Scripts\python -m data_engine.analytics.evaluate
 .\.venv\Scripts\python -m data_engine.analytics.montecarlo
 .\.venv\Scripts\python -m data_engine.analytics.forecast
-.\.venv\Scripts\python -m data_engine.analytics.rl_agent
+.\.venv\Scripts\python -m data_engine.analytics.rl_agent --from-artifacts
 
 # 4. Start FastAPI + WebSockets + static frontend/
 .\.venv\Scripts\python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000

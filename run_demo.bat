@@ -6,12 +6,16 @@ set "VENV_PY=.venv\Scripts\python.exe"
 set "PORT=8000"
 
 echo ============================================================
-echo   ECOHAUNT — Offline Demo Launcher
+echo   ECOHAUNT - Offline Demo Launcher
 echo ============================================================
 
 if not exist "%VENV_PY%" (
     echo [1/7] Creating virtual environment .venv...
-    python -m venv .venv
+    set "BASE_PY=python"
+    if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" (
+        set "BASE_PY=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
+    )
+    "!BASE_PY!" -m venv .venv
     if errorlevel 1 (
         echo ERROR: Failed to create .venv. Make sure Python 3.12+ is on PATH.
         exit /b 1
@@ -72,13 +76,16 @@ if not exist "data_engine\out\forecast.json" (
 )
 
 if not exist "data_engine\out\rl.json" (
-    echo [7/7] Running RL ghost warden ^(optional^)...
-    "%VENV_PY%" -m data_engine.analytics.rl_agent
+    echo [7/7] Copying pre-trained RL ghost warden artifacts...
+    "%VENV_PY%" -m data_engine.analytics.rl_agent --from-artifacts
+    if errorlevel 1 exit /b 1
 ) else (
     echo [7/7] RL ghost warden ready.
 )
 
 echo.
 echo Starting ECOHAUNT dashboard on http://localhost:%PORT%/
-start "" /b cmd /c "timeout /t 2 /nobreak >nul && start http://localhost:%PORT%/"
+if not defined ECOHAUNT_NO_BROWSER (
+    start "" /b cmd /c "timeout /t 2 /nobreak >nul && start http://localhost:%PORT%/"
+)
 "%VENV_PY%" -m uvicorn backend.app.main:app --host 0.0.0.0 --port %PORT%

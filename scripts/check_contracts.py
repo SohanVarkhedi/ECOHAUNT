@@ -43,6 +43,7 @@ REQUIRED = {
     "model_card.json": ["version", "trained_at", "baseline", "robust_z", "iforest", "cusum"],
     "results_comparison.json": ["night_id", "title", "entries"],
     "results_detection.json": ["model_version", "baseline_model", "false_alarms_per_week", "scenarios", "per_zone"],
+    "forecast.json": ["as_of", "horizon_hours", "basis", "zones"],
 }
 EVENT_KEYS = ["event_id", "at", "until", "zone_id", "device_ids", "scenario", "effect", "best_action", "ok_actions", "clue"]
 
@@ -96,7 +97,7 @@ levels_dir = ROOT / "backend" / "app" / "game" / "levels"
 for p in sorted(levels_dir.glob("*.json")):
     check_night(json.loads(p.read_text()), f"content {p.name}")
 
-for name in ["montecarlo.json", "rl.json", "scorecard.json", "anomalies.json", "assumptions.json", "models/model_card.json"]:
+for name in ["montecarlo.json", "rl.json", "scorecard.json", "anomalies.json", "assumptions.json", "forecast.json", "models/model_card.json"]:
     p = OUT / name
     if p.exists():
         check_doc(name.split("/")[-1], json.loads(p.read_text()))

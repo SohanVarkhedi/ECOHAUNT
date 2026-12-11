@@ -4,7 +4,7 @@ Everything that crosses a folder boundary is defined here. **Change this file on
 `contract-change` PR approved by both other teammates.** Examples of every shape live in
 `contracts/fixtures/`, and `make check` verifies them.
 
-Version: `1.4` (bump the minor number on every contract change and note it at the bottom).
+Version: `1.5` (bump the minor number on every contract change and note it at the bottom).
 
 ---
 
@@ -166,6 +166,7 @@ All JSON. Fixture file for each response in brackets.
 | GET | `/api/leaderboard?night_id=` | `[{"player","points","inr_saved","mode"}]` [`leaderboard.json`] |
 | GET | `/api/results/comparison?night_id=level1` | Night waste/savings comparison: nobody on duty, rookie human, assisted human, AI warden [`results_comparison.json`] |
 | GET | `/api/results/detection` | Merged detector scorecard (`scenarios`, `false_alarms_per_week`) + `model_card` `per_zone` accuracy [`results_detection.json`] |
+| GET | `/api/forecast?zone_id=&metric=` | Next-24h expected usage + P10–P90 band per zone × metric (96 × 15-min steps, optional filters) [`forecast.json`] |
 
 ## 5. WebSocket messages
 
@@ -205,6 +206,7 @@ Server → client: `{"type":"feed", ...}` [`ws_feed.json`] and `{"type":"zone_up
 | `scorecard.json` | `fixtures/scorecard.json` (`make eval`) |
 | `anomalies.json` | `fixtures/anomalies.json` (`make eval`) |
 | `assumptions.json` | `fixtures/assumptions.json` (`make mc`) |
+| `forecast.json` | `fixtures/forecast.json` (`make forecast`) |
 | `models/model_card.json` | `fixtures/model_card.json` (`make train`) |
 
 ---
@@ -216,3 +218,4 @@ Server → client: `{"type":"feed", ...}` [`ws_feed.json`] and `{"type":"zone_up
 - 1.2 — results dashboard endpoints: `/api/results/comparison?night_id=` and `/api/results/detection`.
 - 1.3 — `savings_range(anomaly, n=10000, seed=42)` reads assumptions from `school.yaml`; `data_engine/out/` adds `anomalies.json` and `assumptions.json`.
 - 1.4 — `anomalies.json` switches from per-interval rows to incidents (`start`, `end`, `n_intervals`, `actual_total`, `expected_total`, `excess`, `robust_z_max`); `scorecard.json` adds 4-variant `ablation`; `/api/analytics/montecarlo` adds `top_incidents` (P10/P50/P90).
+- 1.5 — 24-hour forecast endpoint `GET /api/forecast?zone_id=&metric=` backed by `data_engine/out/forecast.json` (`fixtures/forecast.json`).

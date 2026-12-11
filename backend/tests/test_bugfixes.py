@@ -590,6 +590,53 @@ def test_med5_water_outcome_reports_litres_and_false_alarm_zero_estimated():
     assert o_fa["recommendation"]["estimated_annual_inr"] == {"p10": 0, "p50": 0, "p90": 0}
 
 
+def test_hygiene6_ws_session_cleanup_and_malformed_messages():
+    """Sessions are removed from SESSIONS on disconnect or after report; malformed WS messages are ignored."""
+    client = TestClient(main.app)
+
+    # 1. Malformed messages don't crash WS, and disconnect removes session from SESSIONS
+    sid = client.post("/api/sessions", json={"level_id": "level1", "mode": "assisted"}).json()["session_id"]
+    assert sid in main.sessions.SESSIONS
+    with client.websocket_connect(f"/ws/session/{sid}") as ws:
+        assert ws.receive_json()["type"] == "tick"
+        ws.send_text("not-valid-json{{{")
+        ws.send_json(["a", "list", "not", "dict"])
+        ws.send_json({"type": "action"})  # missing device_id and action
+        ws.send_json({"type": "action", "device_id": "C1B-LIGHT-1", "action": "bogus_action"})
+        ws.send_json({"type": "speed", "seconds_per_step": "not-a-number"})
+        # Connection must still be alive and accept a valid action
+        ws.send_json({"type": "action", "device_id": "C1B-LIGHT-1", "action": "switch_off"})
+        got_outcome = False
+        for _ in range(3):
+            if ws.receive_json()["type"] == "outcome":
+                got_outcome = True
+                break
+        assert got_outcome
+    assert sid not in main.sessions.SESSIONS, "session leaked in SESSIONS after disconnect"
+
+    # 2. Session is also removed from SESSIONS right after report is sent
+    sid2 = client.post("/api/sessions", json={"level_id": "level1", "mode": "assisted"}).json()["session_id"]
+    sess2 = main.sessions.SESSIONS[sid2]
+    # Fast-forward world to the final step so next tick emits report
+    while True:
+        try:
+            sess2.world.step()
+        except StopIteration:
+            break
+    with client.websocket_connect(f"/ws/session/{sid2}") as ws2:
+        rep = ws2.receive_json()
+        assert rep["type"] == "report"
+        assert sid2 not in main.sessions.SESSIONS, "session still in SESSIONS after report"
+
+
+def test_hygiene7_analytics_unknown_returns_404():
+    """/api/analytics/{name} returns 404 for unknown names."""
+    client = TestClient(main.app)
+    r = client.get("/api/analytics/does_not_exist")
+    assert r.status_code == 404
+
+
+
 
 
 

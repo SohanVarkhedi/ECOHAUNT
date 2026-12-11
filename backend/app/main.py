@@ -9,7 +9,7 @@ import os
 import socket
 from typing import Any
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
 from data_engine.models.detector import Detector
@@ -18,6 +18,7 @@ from . import db, recommend, savings
 from . import session as sessions
 from .config import DB_PATH, FIXTURES, FRONTEND, OUT, SECONDS_PER_STEP, VERSION
 from .fixtures import fixture, real_or_fixture
+from .game.rules import ACTIONS
 from .game.world import list_levels, load_night, random_night
 
 app = FastAPI(title="ECOHAUNT")
@@ -248,7 +249,7 @@ def summary():
 @app.get("/api/analytics/{name}")
 def analytics(name: str):
     if name not in {"scorecard", "montecarlo", "rl"}:
-        return {"error": "unknown"}
+        raise HTTPException(status_code=404, detail=f"unknown analytics endpoint: {name}")
     return real_or_fixture(_out, f"{name}.json", f"{name}.json")
 
 
@@ -313,16 +314,27 @@ async def ws_session(ws: WebSocket, session_id: str):
                 for m in s.tick():
                     await ws.send_json(m)
                     if m["type"] == "report":
+                        sessions.SESSIONS.pop(session_id, None)
                         return
             await asyncio.sleep(speed["v"])
 
     task = asyncio.create_task(pump())
     try:
         while True:
-            msg = await ws.receive_json()
+            raw = await ws.receive_text()
+            try:
+                msg = json.loads(raw)
+            except (json.JSONDecodeError, TypeError):
+                continue
+            if not isinstance(msg, dict):
+                continue
             t = msg.get("type")
             if t == "action":
-                o = s.act(msg["device_id"], msg["action"])
+                device_id = msg.get("device_id")
+                action = msg.get("action")
+                if not isinstance(device_id, str) or not isinstance(action, str) or action not in ACTIONS:
+                    continue
+                o = s.act(device_id, action)
                 await ws.send_json(o)
                 delta_kw = float(getattr(s, "last_delta_kw", 0.0))
                 await broadcast(
@@ -330,14 +342,17 @@ async def ws_session(ws: WebSocket, session_id: str):
                         "type": "feed",
                         "clock": o["clock"],
                         "zone_id": o["zone_id"],
-                        "text": f"{s.player}: {msg['action'].replace('_', ' ')} on {msg['device_id']}",
+                        "text": f"{s.player}: {action.replace('_', ' ')} on {device_id}",
                         "delta_kw": delta_kw,
                         "session_id": s.id,
                     }
                 )
                 await broadcast(s.zone_status(o["zone_id"]))
             elif t == "speed":
-                speed["v"] = max(0.05, float(msg.get("seconds_per_step", SECONDS_PER_STEP)))
+                try:
+                    speed["v"] = max(0.05, float(msg.get("seconds_per_step", SECONDS_PER_STEP)))
+                except (TypeError, ValueError):
+                    continue
             elif t == "pause":
                 s.paused = True
             elif t == "resume":
@@ -346,6 +361,7 @@ async def ws_session(ws: WebSocket, session_id: str):
         pass
     finally:
         task.cancel()
+        sessions.SESSIONS.pop(session_id, None)
 
 
 @app.websocket("/ws/console")

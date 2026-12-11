@@ -16,12 +16,22 @@ H = 5.0
 def _daily_residuals(df: pd.DataFrame) -> pd.DataFrame:
     d = df.copy()
     d["date"] = pd.to_datetime(d["ts"]).dt.date
-    agg = (d.groupby(["zone_id", "metric", "date"])
-           .agg(residual=("residual", "sum"), scheduled=("scheduled", "sum")).reset_index())
+    # Intervals the robust z-score already flagged are masked out of the sum, the same way a
+    # closed day's intervals are skipped: CUSUM is for the slow drift the z-score misses, not for
+    # re-counting a spike or leak it already caught (that would double up on the same event and,
+    # worse, can swing a day's sum enough to look like drift when it's really just that event).
+    z_flag = d["z_flag"] if "z_flag" in d.columns else pd.Series(False, index=d.index)
+    unmasked = d[~z_flag]
+    sums = (unmasked.groupby(["zone_id", "metric", "date"])["residual"].sum()
+            .rename("residual").reset_index())
+    sched = (d.groupby(["zone_id", "metric", "date"])["scheduled"].sum()
+             .rename("_sched_sum").reset_index())
+    agg = sched.merge(sums, on=["zone_id", "metric", "date"], how="left")
+    agg["residual"] = agg["residual"].fillna(0.0)
     # A day with no scheduled intervals at all (holiday, or a day this zone just isn't open)
     # has nothing to accumulate: its near-zero residual isn't "in control", it's "no signal".
-    agg["closed"] = agg["scheduled"] == 0
-    return agg
+    agg["closed"] = agg["_sched_sum"] == 0
+    return agg.drop(columns=["_sched_sum"])
 
 
 def fit(train_df: pd.DataFrame, full_df: pd.DataFrame) -> dict:
@@ -29,9 +39,9 @@ def fit(train_df: pd.DataFrame, full_df: pd.DataFrame) -> dict:
     its daily residual sums. full_df: the whole history, in date order -- the CUSUM runs over
     all of it, standardized against that center so a baseline that's merely biased (e.g. a
     shared model underpredicting a small zone every day, not actually drifting) doesn't register
-    as permanent drift. Both need residual = value - expected already computed (from the GBR
-    baseline). Returns {"zone|metric": {"zone_id","metric","sigma","alarm","since",
-    "trace":[{"date","S","alarm"}]}}."""
+    as permanent drift. Both need residual = value - expected and z_flag (robust z over
+    threshold) already computed. Returns {"zone|metric": {"zone_id","metric","sigma","alarm",
+    "since", "trace":[{"date","S","alarm"}]}}."""
     train_daily = _daily_residuals(train_df)
     full_daily = _daily_residuals(full_df)
     mu_by_group = train_daily.groupby(["zone_id", "metric"])["residual"].mean()

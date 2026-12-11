@@ -2,6 +2,8 @@
   "night_id": "level1",
   "level_id": "level1",
   "title": "First shift",
+  "blurb": "Learn the radio and switch off a classroom left on.",
+  "minutes": 4,
   "day_type": "weekday",
   "date": "2026-11-03",
   "start": "18:00",

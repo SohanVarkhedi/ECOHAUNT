@@ -4,7 +4,7 @@ Everything that crosses a folder boundary is defined here. **Change this file on
 `contract-change` PR approved by both other teammates.** Examples of every shape live in
 `contracts/fixtures/`, and `make check` verifies them.
 
-Version: `1.1` (bump the minor number on every contract change and note it at the bottom).
+Version: `1.3` (bump the minor number on every contract change and note it at the bottom).
 
 ---
 
@@ -111,10 +111,13 @@ stream.update(zone_id, metric, value, ctx) -> dict
 #   -> {"expected", "residual", "robust_z", "iforest", "flag", "new_alert", "confidence", "label"}
 #   new_alert is True only on the step a flag first turns on
 
-from data_engine.analytics.montecarlo import savings_range
-savings_range(kwh_per_event, l_per_event, events_per_year, fix_effectiveness=(0.7, 0.9, 1.0),
-              tariff=(6.75, 7.80), water_cost=(40, 60), n=10000, seed=0)
-# -> {"kwh": {"p10","p50","p90"}, "l": {...}, "inr": {...}, "co2_kg": {...}}
+from data_engine.analytics.montecarlo import savings_range, measured_savings
+savings_range(anomaly, n=10000, seed=42)
+#   anomaly = {"metric": "energy"|"water", "actual": float, "expected": float, "label": str}
+#   sampling ranges read from data_engine/config/school.yaml ("assumptions")
+#   -> {"kwh": {"p10","p50","p90"}, "l": {...}, "inr": {...}, "kind": "estimated"}
+measured_savings(scored_df)
+#   -> {"kwh": float, "l": float, "inr": float, "kind": "measured"}
 
 from data_engine.physics import zone_reading          # the ONE reading formula, used by simulator and World
 zone_reading(devices, rng) -> {"energy_kwh", "water_l"}
@@ -161,6 +164,8 @@ All JSON. Fixture file for each response in brackets.
 | POST | `/api/sessions` body `{"level_id":"level1"}` or `{"seed":42}`, plus `"mode":"rookie"|"assisted"|"ghost"`, `"player":"name"` | `{"session_id","night"}` [`session_created.json`] |
 | GET | `/api/join` | `{"url": "http://192.168.x.x:8000/", "qr_svg": "<svg ...>"}` for phones on the hotspot [`join.json`] |
 | GET | `/api/leaderboard?night_id=` | `[{"player","points","inr_saved","mode"}]` [`leaderboard.json`] |
+| GET | `/api/results/comparison?night_id=level1` | Night waste/savings comparison: nobody on duty, rookie human, assisted human, AI warden [`results_comparison.json`] |
+| GET | `/api/results/detection` | Merged detector scorecard (`scenarios`, `false_alarms_per_week`) + `model_card` `per_zone` accuracy [`results_detection.json`] |
 
 ## 5. WebSocket messages
 
@@ -198,6 +203,8 @@ Server → client: `{"type":"feed", ...}` [`ws_feed.json`] and `{"type":"zone_up
 | `rl.json` | `fixtures/rl.json` |
 | `ghost_<night_id>.json` | `fixtures/ghost_level5_seed42.json` |
 | `scorecard.json` | `fixtures/scorecard.json` (`make eval`) |
+| `anomalies.json` | `fixtures/anomalies.json` (`make eval`) |
+| `assumptions.json` | `fixtures/assumptions.json` (`make mc`) |
 | `models/model_card.json` | `fixtures/model_card.json` (`make train`) |
 
 ---
@@ -206,3 +213,5 @@ Server → client: `{"type":"feed", ...}` [`ws_feed.json`] and `{"type":"zone_up
 
 - 1.0 — initial contracts (hour 0), including clue objects, savings_range and /api/join.
 - 1.1 — train/serve split: Detector moves to data_engine/models (Sohan), World/rules/levels to backend/app/game (Siddharth); physics.zone_reading; /api/model-card; tick.ghost; World tick adds day_type, hour, outdoor_temp_c.
+- 1.2 — results dashboard endpoints: `/api/results/comparison?night_id=` and `/api/results/detection`.
+- 1.3 — `savings_range(anomaly, n=10000, seed=42)` reads assumptions from `school.yaml`; `data_engine/out/` adds `anomalies.json` and `assumptions.json`.

@@ -1,0 +1,104 @@
+{
+  "night_id": "level5",
+  "level_id": "level5",
+  "title": "Night shift challenge",
+  "blurb": "Random faults across the whole school. Race the AI warden.",
+  "minutes": 5,
+  "day_type": "weekday",
+  "date": "2026-11-14",
+  "start": "18:00",
+  "end": "06:00",
+  "step_min": 15,
+  "seed": 42,
+  "briefing": [
+    {
+      "speaker": "Facilities head",
+      "text": "Full school shift — phantom loads, leaks, and genuine bookings all in one night."
+    },
+    {
+      "speaker": "Facilities head",
+      "text": "Race the AI ghost warden to save the most energy and water without false alarms."
+    }
+  ],
+  "events": [
+    {
+      "event_id": "E1",
+      "at": "19:00",
+      "until": "06:00",
+      "zone_id": "LAB",
+      "device_ids": [
+        "LAB-PC_BANK-1",
+        "LAB-AC-1"
+      ],
+      "scenario": "phantom_load",
+      "effect": {
+        "on": true
+      },
+      "best_action": "set_timer",
+      "ok_actions": [
+        "switch_off"
+      ],
+      "clue": null
+    },
+    {
+      "event_id": "E2",
+      "at": "00:30",
+      "until": "06:00",
+      "zone_id": "WASH",
+      "device_ids": [
+        "WASH-CISTERN-2"
+      ],
+      "scenario": "night_leak",
+      "effect": {
+        "on": true,
+        "flow_lpm": 8.0
+      },
+      "best_action": "report_maintenance",
+      "ok_actions": [
+        "switch_off"
+      ],
+      "clue": null
+    },
+    {
+      "event_id": "E3",
+      "at": "21:00",
+      "until": "06:00",
+      "zone_id": "AUDI",
+      "device_ids": [
+        "AUDI-AC-1",
+        "AUDI-STAGE-1"
+      ],
+      "scenario": "empty_but_powered",
+      "effect": {
+        "on": true
+      },
+      "best_action": "switch_off",
+      "ok_actions": [
+        "set_timer"
+      ],
+      "clue": {
+        "text": "Auditorium booking finished at 20:30 (booking sheet)",
+        "object": "booking_sheet_audi"
+      }
+    },
+    {
+      "event_id": "E4",
+      "at": "18:00",
+      "until": "20:00",
+      "zone_id": "LAB",
+      "device_ids": [
+        "LAB-LIGHT-1"
+      ],
+      "scenario": "genuine",
+      "effect": {
+        "on": true
+      },
+      "best_action": "leave_on",
+      "ok_actions": [],
+      "clue": {
+        "text": "Exam-prep batch till 20:00 (notice board)",
+        "object": "notice_board"
+      }
+    }
+  ]
+}

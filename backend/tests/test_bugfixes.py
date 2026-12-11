@@ -151,3 +151,71 @@ def test_bug2_session_alert_state_per_metric_rookie_and_null():
     rm2 = sr.tick()
     assert all(z["alert_id"] is None for z in rm2[0]["zones"])
 
+
+@pytest.mark.parametrize("action", ["switch_off", "set_timer", "report_maintenance", "leave_on"])
+def test_bug3_savings_plus_wasted_equals_baseline_energy_and_water(action):
+    """kwh_saved + kwh_wasted == baseline_if_nobody (same for litres) for every action type."""
+    # Energy fault (Level 1: C1B-LIGHT-1 + C1B-FAN-1 starts at 19:30 / step 6)
+    w1 = World(load_night("level1"))
+    acted = False
+    while True:
+        try:
+            t = w1.step()
+        except StopIteration:
+            break
+        if t["clock"] == "20:00" and not acted:
+            w1.apply_action("C1B-LIGHT-1", action)
+            acted = True
+    rep1 = w1.report()
+    assert round(rep1["totals"]["kwh_saved"] + w1._kwh_wasted, 2) == pytest.approx(
+        rep1["baseline_if_nobody"]["kwh"], abs=0.02
+    )
+    assert round(rep1["totals"]["l_saved"] + w1._l_wasted, 1) == pytest.approx(
+        rep1["baseline_if_nobody"]["l"], abs=0.2
+    )
+
+    # Water + energy faults (Level 3: WASH night_leak at 00:00, PUMP overflow at 01:30)
+    w3 = World(load_night("level3"))
+    acted_wash = False
+    acted_pump = False
+    while True:
+        try:
+            t = w3.step()
+        except StopIteration:
+            break
+        if t["clock"] == "00:15" and not acted_wash:
+            w3.apply_action("WASH-CISTERN-1", action)
+            acted_wash = True
+        if t["clock"] == "01:45" and not acted_pump:
+            w3.apply_action("PUMP-PUMP-1", action)
+            acted_pump = True
+    rep3 = w3.report()
+    assert round(rep3["totals"]["kwh_saved"] + w3._kwh_wasted, 2) == pytest.approx(
+        rep3["baseline_if_nobody"]["kwh"], abs=0.02
+    )
+    assert round(rep3["totals"]["l_saved"] + w3._l_wasted, 1) == pytest.approx(
+        rep3["baseline_if_nobody"]["l"], abs=0.2
+    )
+
+
+def test_bug3_report_maintenance_stops_after_one_full_step():
+    """report_maintenance at step 24 (00:00) still leaks during step 25 (00:15), then stops at step 26 (00:30)."""
+    w = World(load_night("level3"))
+    for _ in range(25):  # steps 0..24 -> clock 00:00
+        t = w.step()
+    assert t["clock"] == "00:00"
+    w.apply_action("WASH-CISTERN-1", "report_maintenance")
+
+    # Step 25 (00:15): 1 full step of maintenance delay — leak is still active
+    t_delay = w.step()
+    assert t_delay["clock"] == "00:15"
+    wash_delay = next(z for z in t_delay["zones"] if z["zone_id"] == "WASH")
+    assert wash_delay["water_l"] > 50.0, "maintenance stopped immediately instead of after 1 full step"
+
+    # Step 26 (00:30): maintenance has now taken effect — leak stopped
+    t_fixed = w.step()
+    assert t_fixed["clock"] == "00:30"
+    wash_fixed = next(z for z in t_fixed["zones"] if z["zone_id"] == "WASH")
+    assert wash_fixed["water_l"] == 0.0
+
+

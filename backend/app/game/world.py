@@ -542,12 +542,14 @@ class World:
             else:
                 # Real fault event
                 if action in ("switch_off", "set_timer", "report_maintenance"):
-                    remaining_steps = max(0, ev["_end_step"] - cur)
+                    first_future = 0 if self._last_step < 0 else cur + 1
                     if action == "report_maintenance":
-                        remaining_steps = max(0, remaining_steps - 1)
+                        ready_step = first_future + 1  # stops after 1 full future step
+                        remaining_steps = max(0, ev["_end_step"] - ready_step)
                         if not already_mitigated:
-                            self._pending_maintenance[ev["event_id"]] = cur + 1
+                            self._pending_maintenance[ev["event_id"]] = ready_step
                     else:
+                        remaining_steps = max(0, ev["_end_step"] - first_future)
                         if not already_mitigated:
                             self._mitigated_events.add(ev["event_id"])
                         for did in ev.get("device_ids", []):
@@ -561,10 +563,12 @@ class World:
 
                     if not already_mitigated:
                         ev_kw, ev_lpm = self._event_rates(ev)
-                        kwh_saved = round(ev_kw * STEP_HOURS * remaining_steps, 2)
-                        l_saved = round(ev_lpm * STEP_MINUTES * remaining_steps, 1)
-                        self._kwh_saved += kwh_saved
-                        self._l_saved += l_saved
+                        raw_kwh = ev_kw * STEP_HOURS * remaining_steps
+                        raw_l = ev_lpm * STEP_MINUTES * remaining_steps
+                        kwh_saved = round(raw_kwh, 2)
+                        l_saved = round(raw_l, 1)
+                        self._kwh_saved += raw_kwh
+                        self._l_saved += raw_l
 
                 # Record best score for this event (don't overwrite fixed_right with lower)
                 prev = self._event_results.get(ev["event_id"])

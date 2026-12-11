@@ -151,7 +151,11 @@ def test_world_perfect_play_and_maintenance_delay():
     o3 = w3.apply_action("WASH-CISTERN-1", "report_maintenance")
     assert o3["result"] == "fixed_right"
     assert o3["l_saved"] > 0
-    # Next step (step 25) maintenance has taken effect
+    # Step 25 (00:15): 1 full step of maintenance delay, leak still active
+    t_delay = w3.step()
+    wash_delay = next(z for z in t_delay["zones"] if z["zone_id"] == "WASH")
+    assert wash_delay["water_l"] > 50
+    # Step 26 (00:30): maintenance has now taken effect
     t_after = w3.step()
     wash_after = next(z for z in t_after["zones"] if z["zone_id"] == "WASH")
     assert wash_after["water_l"] == 0.0

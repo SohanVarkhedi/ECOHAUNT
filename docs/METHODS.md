@@ -134,10 +134,21 @@ the Detector's own live per-zone confidence, exactly like a human player's dashb
   500-episode mean reward changes by less than 1% across 2000 episodes, capped at 30,000
   episodes either way. Evaluated on **held-out** seeds 5000-5199, never seen in training,
   against a random rookie and a greedy nearest-highest-alert player.
-- See `data_engine/out/rl.json` for the exact episode count, learning curve (logged every
-  100 episodes) and the three policies' held-out average reward/INR-saved/points — reported
-  honestly: Q-learning convincingly beats the random rookie, but has not been tuned to beat
-  (or made to lose to) the greedy baseline; whichever currently wins is reported as-is.
+- Converged at **27,388 episodes** (under the 30,000 cap). Held-out (seeds 5000-5199) average
+  reward / INR saved / points:
+
+  | policy | avg reward | avg INR saved | avg points |
+  |---|---|---|---|
+  | random (rookie) | 273.8 | 245.0 | 0.73 |
+  | greedy_threshold | 2201.1 | 1401.3 | 2.03 |
+  | **q_learning** | **2408.5** | 1376.0 | **2.23** |
+
+  Reported honestly, no tuning toward either baseline: Q-learning clears the random rookie by
+  >8x, and on this run edges past the hand-crafted greedy policy on reward and on points —
+  but greedy still saves marginally more raw INR per night (1401 vs. 1376). Both are strong,
+  comparable policies; the gap between them is well within the kind of run-to-run variation a
+  single evaluation window can show, not evidence that either dominates. See
+  `data_engine/out/rl.json` for the full 273-point learning curve (logged every 100 episodes).
 
 ## 9. Known limits
 

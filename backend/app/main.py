@@ -58,7 +58,7 @@ def _local_ip() -> str:
 def _real_readings(zone_id: str, metric: str, start: str | None, end: str | None) -> list[dict[str, Any]]:
     df = db.get_readings_df(zone_id, metric, start=start, end=end, db_path=DB_PATH)
     if df.empty:
-        raise FileNotFoundError("no readings for query")
+        return []
     scored = _detector().score_frame(df)
     anom_map = db.get_anomaly_map(zone_id, metric, db_path=DB_PATH)
     return [
@@ -76,8 +76,6 @@ def _real_readings(zone_id: str, metric: str, start: str | None, end: str | None
 
 def _real_anomalies(zone_id: str | None, since: str | None) -> list[dict[str, Any]]:
     rows = db.get_anomalies(zone_id=zone_id, since=since, db_path=DB_PATH)
-    if not rows:
-        raise FileNotFoundError("no anomalies in database")
     for r in rows:
         if not r.get("explanation"):
             r["explanation"] = recommend.explanation_for(
@@ -88,11 +86,26 @@ def _real_anomalies(zone_id: str | None, since: str | None) -> list[dict[str, An
 
 def _real_summary() -> dict[str, Any]:
     as_of, df = db.get_latest_day_readings(db_path=DB_PATH)
-    if df.empty:
-        raise FileNotFoundError("no readings in database")
-    scored = _detector().score_frame(df)
     anoms = db.get_anomalies(db_path=DB_PATH)
     open_anoms = [a for a in anoms if not a.get("acknowledged")]
+    metered_zones = [z for z in db.get_zones(db_path=DB_PATH) if z.get("metrics")]
+    if df.empty:
+        return {
+            "as_of": as_of,
+            "kpis": {
+                "inr_wasted_today": 0.0,
+                "kwh_today": 0.0,
+                "l_today": 0.0,
+                "open_alerts": len(open_anoms),
+                "inr_saved_by_wardens": round(db.get_warden_savings_total(db_path=DB_PATH), 2),
+            },
+            "zones": [
+                {"zone_id": z["zone_id"], "status": "normal", "ratio": 1.0}
+                for z in metered_zones
+            ],
+            "priority": [],
+        }
+    scored = _detector().score_frame(df)
     open_by_zone: dict[str, list[dict[str, Any]]] = {}
     for a in open_anoms:
         open_by_zone.setdefault(a["zone_id"], []).append(a)
@@ -118,7 +131,6 @@ def _real_summary() -> dict[str, Any]:
     zones_summary: list[dict[str, Any]] = []
     priority_rows: list[dict[str, Any]] = []
 
-    metered_zones = [z for z in db.get_zones(db_path=DB_PATH) if z.get("metrics")]
     for z in metered_zones:
         zid = z["zone_id"]
         z_df = scored[scored["zone_id"] == zid]

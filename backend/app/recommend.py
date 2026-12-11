@@ -263,7 +263,7 @@ def recommendations(db_path: Path | None = None) -> list[dict[str, Any]]:
     anoms = db.get_anomalies(db_path=path)
     open_anoms = [a for a in anoms if not a.get("acknowledged")]
     if not open_anoms:
-        raise FileNotFoundError("no open anomalies in database")
+        return []
 
     # Group by (zone_id, label)
     grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}

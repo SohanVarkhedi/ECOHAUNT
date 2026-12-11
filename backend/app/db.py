@@ -62,8 +62,6 @@ def get_zones(db_path: Path = DB_PATH) -> list[dict[str, Any]]:
                 "devices": devices_by_zone.get(z["zone_id"], []),
             }
         )
-    if not out:
-        raise FileNotFoundError("zones table is empty")
     return out
 
 
@@ -239,8 +237,6 @@ def get_leaderboard(
     )
     with _connect(path) as con:
         rows = con.execute(sql, params).fetchall()
-    if not rows:
-        raise FileNotFoundError("no decisions recorded yet")
     return [
         {
             "player": r["player"],
@@ -257,7 +253,7 @@ def get_latest_day_readings(db_path: Path = DB_PATH) -> tuple[str, pd.DataFrame]
     with _connect(db_path) as con:
         row = con.execute("SELECT MAX(ts) AS max_ts FROM readings").fetchone()
         if not row or not row["max_ts"]:
-            raise FileNotFoundError("readings table is empty")
+            return "", pd.DataFrame()
         max_ts = str(row["max_ts"])
         day_prefix = max_ts[:10]
         df = pd.read_sql_query(

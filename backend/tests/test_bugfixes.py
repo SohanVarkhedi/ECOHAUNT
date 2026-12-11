@@ -504,6 +504,30 @@ def test_med2_recommendations_per_event_annualization_and_water_litres(tmp_path:
     assert 6000.0 <= wash["estimated_annual"]["l"]["p50"] <= 12500.0
 
 
+def test_med3_empty_db_queries_return_empty_never_fixtures(tmp_path: Path, monkeypatch):
+    """When DB exists, empty query results return [] / empty summary, never unrelated fixture data."""
+    db_file = _make_seeded_db(tmp_path)  # zones/devices exist; readings, anomalies, decisions are empty
+    monkeypatch.setattr(main, "DB_PATH", db_file)
+    client = TestClient(main.app)
+
+    assert client.get("/api/readings?zone_id=C1A&metric=energy&start=2099-01-01").json() == []
+    assert client.get("/api/anomalies?zone_id=C1B").json() == []
+    assert client.get("/api/recommendations").json() == []
+    assert client.get("/api/leaderboard?night_id=level3").json() == []
+
+    summ = client.get("/api/summary").json()
+    assert summ["kpis"]["kwh_today"] == 0.0
+    assert summ["kpis"]["open_alerts"] == 0
+    assert summ["priority"] == []
+
+    # When DB file is genuinely missing, fixture fallback still works
+    missing_db = tmp_path / "does_not_exist.db"
+    monkeypatch.setattr(main, "DB_PATH", missing_db)
+    assert len(client.get("/api/anomalies").json()) > 0
+    assert len(client.get("/api/leaderboard").json()) > 0
+
+
+
 
 
 

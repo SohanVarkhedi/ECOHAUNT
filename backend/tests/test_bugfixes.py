@@ -805,6 +805,25 @@ def test_sohan_real_outputs_served_without_fixture_fallback():
     got_summ = client.get("/api/summary").json()
     assert got_summ["kpis"]["open_alerts"] == len(real_anoms)
 
+    if (out_dir / "rl.json").exists() and (out_dir / "ghost_seed42.json").exists():
+        real_rl = json.loads((out_dir / "rl.json").read_text(encoding="utf-8"))
+        fx_rl = json.loads((FIXTURES / "rl.json").read_text(encoding="utf-8"))
+        got_rl = client.get("/api/analytics/rl").json()
+        assert got_rl == real_rl
+        assert got_rl != fx_rl
+
+        real_ghost = json.loads((out_dir / "ghost_seed42.json").read_text(encoding="utf-8"))
+        fx_ghost = json.loads((FIXTURES / "ghost_level5_seed42.json").read_text(encoding="utf-8"))
+        got_ghost = client.get("/api/ghost/seed42").json()
+        assert got_ghost == real_ghost
+        assert got_ghost != fx_ghost
+
+        comp = client.get("/api/results/comparison?night_id=seed42").json()
+        ai_entry = next(e for e in comp["entries"] if e["key"] == "ai_warden")
+        assert ai_entry["source"] == "ghost"
+        assert ai_entry["points"] == pytest.approx(real_ghost["score"]["points"])
+        assert ai_entry["inr_saved"] == pytest.approx(real_ghost["score"]["inr_saved"])
+
 
 def test_level1_c1b_empty_but_powered_label_and_scoring():
     """Level 1 C1B fault uses empty_but_powered label, has matching recommendation template, and scores properly."""

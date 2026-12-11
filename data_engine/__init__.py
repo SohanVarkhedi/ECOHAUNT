@@ -7,3 +7,4 @@ DB_PATH = OUT / "greencampus.db"
 CONFIG = ROOT / "config" / "school.yaml"
 MODELS = OUT / "models"
 CONTRACTS = ROOT.parent / "contracts"
+ARTIFACTS = ROOT / "artifacts"  # small, tracked, pre-computed outputs (unlike out/, gitignored)

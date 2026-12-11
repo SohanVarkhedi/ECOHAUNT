@@ -1,0 +1,54 @@
+{
+  "night_id": "seed42",
+  "policy": "q_learning",
+  "path": [
+    {
+      "step": 0,
+      "zone_id": "CABIN"
+    },
+    {
+      "step": 5,
+      "zone_id": "PUMP"
+    },
+    {
+      "step": 6,
+      "zone_id": "AUDI"
+    },
+    {
+      "step": 7,
+      "zone_id": "WASH"
+    },
+    {
+      "step": 8,
+      "zone_id": "AUDI"
+    },
+    {
+      "step": 12,
+      "zone_id": "WASH"
+    },
+    {
+      "step": 13,
+      "zone_id": "LAB"
+    },
+    {
+      "step": 14,
+      "zone_id": "C1A"
+    }
+  ],
+  "actions": [
+    {
+      "step": 9,
+      "device_id": "AUDI-AC-1",
+      "action": "switch_off"
+    },
+    {
+      "step": 15,
+      "device_id": "C1A-AC-1",
+      "action": "switch_off"
+    }
+  ],
+  "score": {
+    "points": 1.6,
+    "inr_saved": 915.27
+  }
+}

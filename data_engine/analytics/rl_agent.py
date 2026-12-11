@@ -19,6 +19,7 @@ and backend/app/results.py).
 import json
 import os
 import random
+import sys
 
 # Each training/eval step makes a handful of single-row model predictions (GBR, Isolation
 # Forest); with ~2000 training episodes x 49 steps x 7 zones x 2 metrics, that's over a
@@ -32,7 +33,7 @@ os.environ.setdefault("LOKY_MAX_CPU_COUNT", "1")
 
 import pandas as pd
 
-from .. import MODELS, OUT
+from .. import ARTIFACTS, MODELS, OUT
 from ..models import baseline, robust
 from ..models import detector as detector_mod
 from ..models import iforest as iforest_mod
@@ -381,7 +382,33 @@ def evaluate(det: Detector, Q: dict) -> dict:
     return {"baselines": baselines, "per_policy": results}
 
 
+def save_qtable(Q: dict, path) -> None:
+    """Q's keys are (warden_zone, severities-tuple, time_bucket) tuples -- not valid JSON
+    object keys -- so store it as a list of [state-as-list, {action: value}] pairs instead."""
+    rows = [{"state": [zone, list(sev), bucket], "values": values}
+            for (zone, sev, bucket), values in Q.items()]
+    path.write_text(json.dumps(rows))
+
+
+def load_qtable(path) -> dict:
+    rows = json.loads(path.read_text())
+    return {(r["state"][0], tuple(r["state"][1]), r["state"][2]): r["values"] for r in rows}
+
+
 def run() -> None:
+    """--from-artifacts: skip training/evaluation entirely and copy the pre-computed
+    rl.json/ghost_seed42.json/Q-table from the tracked data_engine/artifacts/ folder into
+    data_engine/out/ (seconds, not the ~70-80 minutes a full convergence run takes)."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    if "--from-artifacts" in sys.argv:
+        for name in ("rl.json", f"ghost_seed{GHOST_SEED}.json", "rl_qtable.json"):
+            src = ARTIFACTS / name
+            if src.exists():
+                (OUT / name).write_text(src.read_text())
+        print(f"rl: copied cached rl.json, ghost_seed{GHOST_SEED}.json and rl_qtable.json "
+              f"from {ARTIFACTS} into {OUT} (no training).")
+        return
+
     det = Detector.load()
     trained = train()
     Q = trained["Q"]
@@ -393,7 +420,6 @@ def run() -> None:
         "learning_curve": trained["learning_curve"],
         "baselines": [{"policy": b["policy"], "avg_reward": b["avg_reward"]} for b in ev["baselines"]],
     }
-    OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "rl.json").write_text(json.dumps(rl_doc, indent=2))
 
     ghost = _run_episode(GHOST_SEED, det, Q, eps=0.0, policy="q", rng=random.Random(GHOST_SEED), record=True)
@@ -406,6 +432,11 @@ def run() -> None:
         "score": {"points": ghost["points"], "inr_saved": ghost["inr_saved"]},
     }
     (OUT / f"ghost_{night_id}.json").write_text(json.dumps(ghost_doc, indent=2))
+    save_qtable(Q, OUT / "rl_qtable.json")
+
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    for name in ("rl.json", f"ghost_{night_id}.json", "rl_qtable.json"):
+        (ARTIFACTS / name).write_text((OUT / name).read_text())
 
     status = "converged" if trained["converged"] else "hit MAX_EPISODES without converging"
     print(f"rl: {trained['episodes']} episodes ({status})")
@@ -413,6 +444,7 @@ def run() -> None:
         print(f"  {b['policy']}: avg_reward={b['avg_reward']} avg_inr_saved={b['avg_inr_saved']} "
               f"avg_points={b['avg_points']} (held-out seeds {EVAL_SEEDS.start}-{EVAL_SEEDS.stop - 1})")
     print(f"ghost_{night_id}: points={ghost['points']} inr_saved={ghost['inr_saved']}")
+    print(f"saved rl.json, ghost_{night_id}.json and rl_qtable.json into {ARTIFACTS}")
 
 
 if __name__ == "__main__":

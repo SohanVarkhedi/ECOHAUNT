@@ -134,10 +134,26 @@ the Detector's own live per-zone confidence, exactly like a human player's dashb
   500-episode mean reward changes by less than 1% across 2000 episodes, capped at 30,000
   episodes either way. Evaluated on **held-out** seeds 5000-5199, never seen in training,
   against a random rookie and a greedy nearest-highest-alert player.
-- See `data_engine/out/rl.json` for the exact episode count, learning curve (logged every
-  100 episodes) and the three policies' held-out average reward/INR-saved/points — reported
-  honestly: Q-learning convincingly beats the random rookie, but has not been tuned to beat
-  (or made to lose to) the greedy baseline; whichever currently wins is reported as-is.
+- Converged at **27,432 episodes** (under the 30,000 cap). Held-out (seeds 5000-5199) average
+  reward / INR saved / points:
+
+  | policy | avg reward | avg INR saved | avg points |
+  |---|---|---|---|
+  | random (rookie) | 273.8 | 245.0 | 0.73 |
+  | **greedy_threshold** | **2425.1** | **1411.9** | **2.26** |
+  | q_learning | 2441.2 | 1400.1 | 2.24 |
+
+  Reported honestly, no tuning toward either baseline: Q-learning clears the random rookie by
+  >8x; against the hand-crafted greedy policy the two are essentially tied (reward within 1%,
+  INR saved within 1%), with greedy a hair ahead on INR saved and points. A hand-crafted "walk
+  to the worst alert, fix it" policy is a strong baseline in this game, and 27k episodes of
+  tabular Q-learning over a fairly coarse state space lands right alongside it rather than
+  clearly beating it. (An earlier version of this table, from before a cross-metric caching
+  bug in the training speedup was found and fixed -- see the `fix batch-scoring fast path`
+  commit -- showed greedy's score drifting across the speedup, which it never should for a
+  fixed non-learning policy; that bug is what the fix and its regression test
+  (`tests/test_rl_agent.py`) address. These are the corrected, verified numbers.) See
+  `data_engine/out/rl.json` for the full 274-point learning curve (logged every 100 episodes).
 
 ## 9. Known limits
 

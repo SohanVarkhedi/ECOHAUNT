@@ -1,0 +1,1116 @@
+{
+  "algorithm": "tabular Q-learning",
+  "episodes": 27432,
+  "learning_curve": [
+    {
+      "episode": 100,
+      "avg_reward": 357.02
+    },
+    {
+      "episode": 200,
+      "avg_reward": 239.73
+    },
+    {
+      "episode": 300,
+      "avg_reward": 343.29
+    },
+    {
+      "episode": 400,
+      "avg_reward": 330.43
+    },
+    {
+      "episode": 500,
+      "avg_reward": 332.67
+    },
+    {
+      "episode": 600,
+      "avg_reward": 250.08
+    },
+    {
+      "episode": 700,
+      "avg_reward": 493.03
+    },
+    {
+      "episode": 800,
+      "avg_reward": 332.91
+    },
+    {
+      "episode": 900,
+      "avg_reward": 346.3
+    },
+    {
+      "episode": 1000,
+      "avg_reward": 456.09
+    },
+    {
+      "episode": 1100,
+      "avg_reward": 266.93
+    },
+    {
+      "episode": 1200,
+      "avg_reward": 436.7
+    },
+    {
+      "episode": 1300,
+      "avg_reward": 417.51
+    },
+    {
+      "episode": 1400,
+      "avg_reward": 424.22
+    },
+    {
+      "episode": 1500,
+      "avg_reward": 378.02
+    },
+    {
+      "episode": 1600,
+      "avg_reward": 393.4
+    },
+    {
+      "episode": 1700,
+      "avg_reward": 437.92
+    },
+    {
+      "episode": 1800,
+      "avg_reward": 526.8
+    },
+    {
+      "episode": 1900,
+      "avg_reward": 496.13
+    },
+    {
+      "episode": 2000,
+      "avg_reward": 655.67
+    },
+    {
+      "episode": 2100,
+      "avg_reward": 545.74
+    },
+    {
+      "episode": 2200,
+      "avg_reward": 617.4
+    },
+    {
+      "episode": 2300,
+      "avg_reward": 451.51
+    },
+    {
+      "episode": 2400,
+      "avg_reward": 483.64
+    },
+    {
+      "episode": 2500,
+      "avg_reward": 543.74
+    },
+    {
+      "episode": 2600,
+      "avg_reward": 591.52
+    },
+    {
+      "episode": 2700,
+      "avg_reward": 743.51
+    },
+    {
+      "episode": 2800,
+      "avg_reward": 670.08
+    },
+    {
+      "episode": 2900,
+      "avg_reward": 622.55
+    },
+    {
+      "episode": 3000,
+      "avg_reward": 550.99
+    },
+    {
+      "episode": 3100,
+      "avg_reward": 645.6
+    },
+    {
+      "episode": 3200,
+      "avg_reward": 716.53
+    },
+    {
+      "episode": 3300,
+      "avg_reward": 763.52
+    },
+    {
+      "episode": 3400,
+      "avg_reward": 751.73
+    },
+    {
+      "episode": 3500,
+      "avg_reward": 690.41
+    },
+    {
+      "episode": 3600,
+      "avg_reward": 808.84
+    },
+    {
+      "episode": 3700,
+      "avg_reward": 761.13
+    },
+    {
+      "episode": 3800,
+      "avg_reward": 848.43
+    },
+    {
+      "episode": 3900,
+      "avg_reward": 898.29
+    },
+    {
+      "episode": 4000,
+      "avg_reward": 781.07
+    },
+    {
+      "episode": 4100,
+      "avg_reward": 817.04
+    },
+    {
+      "episode": 4200,
+      "avg_reward": 739.0
+    },
+    {
+      "episode": 4300,
+      "avg_reward": 634.52
+    },
+    {
+      "episode": 4400,
+      "avg_reward": 757.27
+    },
+    {
+      "episode": 4500,
+      "avg_reward": 759.07
+    },
+    {
+      "episode": 4600,
+      "avg_reward": 890.19
+    },
+    {
+      "episode": 4700,
+      "avg_reward": 971.04
+    },
+    {
+      "episode": 4800,
+      "avg_reward": 857.54
+    },
+    {
+      "episode": 4900,
+      "avg_reward": 973.42
+    },
+    {
+      "episode": 5000,
+      "avg_reward": 977.46
+    },
+    {
+      "episode": 5100,
+      "avg_reward": 857.82
+    },
+    {
+      "episode": 5200,
+      "avg_reward": 842.79
+    },
+    {
+      "episode": 5300,
+      "avg_reward": 904.11
+    },
+    {
+      "episode": 5400,
+      "avg_reward": 914.16
+    },
+    {
+      "episode": 5500,
+      "avg_reward": 931.43
+    },
+    {
+      "episode": 5600,
+      "avg_reward": 943.68
+    },
+    {
+      "episode": 5700,
+      "avg_reward": 863.2
+    },
+    {
+      "episode": 5800,
+      "avg_reward": 1055.8
+    },
+    {
+      "episode": 5900,
+      "avg_reward": 1070.33
+    },
+    {
+      "episode": 6000,
+      "avg_reward": 1138.87
+    },
+    {
+      "episode": 6100,
+      "avg_reward": 1233.27
+    },
+    {
+      "episode": 6200,
+      "avg_reward": 980.78
+    },
+    {
+      "episode": 6300,
+      "avg_reward": 956.83
+    },
+    {
+      "episode": 6400,
+      "avg_reward": 1042.46
+    },
+    {
+      "episode": 6500,
+      "avg_reward": 996.52
+    },
+    {
+      "episode": 6600,
+      "avg_reward": 1039.46
+    },
+    {
+      "episode": 6700,
+      "avg_reward": 1115.19
+    },
+    {
+      "episode": 6800,
+      "avg_reward": 1066.65
+    },
+    {
+      "episode": 6900,
+      "avg_reward": 1037.17
+    },
+    {
+      "episode": 7000,
+      "avg_reward": 1240.59
+    },
+    {
+      "episode": 7100,
+      "avg_reward": 1063.47
+    },
+    {
+      "episode": 7200,
+      "avg_reward": 1227.98
+    },
+    {
+      "episode": 7300,
+      "avg_reward": 1101.98
+    },
+    {
+      "episode": 7400,
+      "avg_reward": 1074.74
+    },
+    {
+      "episode": 7500,
+      "avg_reward": 979.65
+    },
+    {
+      "episode": 7600,
+      "avg_reward": 1083.98
+    },
+    {
+      "episode": 7700,
+      "avg_reward": 1127.82
+    },
+    {
+      "episode": 7800,
+      "avg_reward": 1215.85
+    },
+    {
+      "episode": 7900,
+      "avg_reward": 1238.82
+    },
+    {
+      "episode": 8000,
+      "avg_reward": 1441.23
+    },
+    {
+      "episode": 8100,
+      "avg_reward": 1328.31
+    },
+    {
+      "episode": 8200,
+      "avg_reward": 1314.84
+    },
+    {
+      "episode": 8300,
+      "avg_reward": 1213.37
+    },
+    {
+      "episode": 8400,
+      "avg_reward": 1341.82
+    },
+    {
+      "episode": 8500,
+      "avg_reward": 1298.63
+    },
+    {
+      "episode": 8600,
+      "avg_reward": 1201.45
+    },
+    {
+      "episode": 8700,
+      "avg_reward": 1535.86
+    },
+    {
+      "episode": 8800,
+      "avg_reward": 1412.73
+    },
+    {
+      "episode": 8900,
+      "avg_reward": 1496.05
+    },
+    {
+      "episode": 9000,
+      "avg_reward": 1488.06
+    },
+    {
+      "episode": 9100,
+      "avg_reward": 1321.22
+    },
+    {
+      "episode": 9200,
+      "avg_reward": 1345.48
+    },
+    {
+      "episode": 9300,
+      "avg_reward": 1429.23
+    },
+    {
+      "episode": 9400,
+      "avg_reward": 1377.83
+    },
+    {
+      "episode": 9500,
+      "avg_reward": 1335.7
+    },
+    {
+      "episode": 9600,
+      "avg_reward": 1536.44
+    },
+    {
+      "episode": 9700,
+      "avg_reward": 1374.53
+    },
+    {
+      "episode": 9800,
+      "avg_reward": 1581.21
+    },
+    {
+      "episode": 9900,
+      "avg_reward": 1564.5
+    },
+    {
+      "episode": 10000,
+      "avg_reward": 1419.15
+    },
+    {
+      "episode": 10100,
+      "avg_reward": 1635.59
+    },
+    {
+      "episode": 10200,
+      "avg_reward": 1565.16
+    },
+    {
+      "episode": 10300,
+      "avg_reward": 1425.62
+    },
+    {
+      "episode": 10400,
+      "avg_reward": 1490.19
+    },
+    {
+      "episode": 10500,
+      "avg_reward": 1468.52
+    },
+    {
+      "episode": 10600,
+      "avg_reward": 1434.88
+    },
+    {
+      "episode": 10700,
+      "avg_reward": 1611.36
+    },
+    {
+      "episode": 10800,
+      "avg_reward": 1481.33
+    },
+    {
+      "episode": 10900,
+      "avg_reward": 1480.54
+    },
+    {
+      "episode": 11000,
+      "avg_reward": 1434.49
+    },
+    {
+      "episode": 11100,
+      "avg_reward": 1525.89
+    },
+    {
+      "episode": 11200,
+      "avg_reward": 1569.75
+    },
+    {
+      "episode": 11300,
+      "avg_reward": 1611.8
+    },
+    {
+      "episode": 11400,
+      "avg_reward": 1531.39
+    },
+    {
+      "episode": 11500,
+      "avg_reward": 1506.42
+    },
+    {
+      "episode": 11600,
+      "avg_reward": 1605.53
+    },
+    {
+      "episode": 11700,
+      "avg_reward": 1587.06
+    },
+    {
+      "episode": 11800,
+      "avg_reward": 1701.96
+    },
+    {
+      "episode": 11900,
+      "avg_reward": 1642.85
+    },
+    {
+      "episode": 12000,
+      "avg_reward": 1849.14
+    },
+    {
+      "episode": 12100,
+      "avg_reward": 1864.68
+    },
+    {
+      "episode": 12200,
+      "avg_reward": 1710.34
+    },
+    {
+      "episode": 12300,
+      "avg_reward": 1716.07
+    },
+    {
+      "episode": 12400,
+      "avg_reward": 1706.5
+    },
+    {
+      "episode": 12500,
+      "avg_reward": 1575.64
+    },
+    {
+      "episode": 12600,
+      "avg_reward": 1646.07
+    },
+    {
+      "episode": 12700,
+      "avg_reward": 1872.26
+    },
+    {
+      "episode": 12800,
+      "avg_reward": 1771.95
+    },
+    {
+      "episode": 12900,
+      "avg_reward": 1703.67
+    },
+    {
+      "episode": 13000,
+      "avg_reward": 1798.49
+    },
+    {
+      "episode": 13100,
+      "avg_reward": 1673.02
+    },
+    {
+      "episode": 13200,
+      "avg_reward": 1766.65
+    },
+    {
+      "episode": 13300,
+      "avg_reward": 1811.15
+    },
+    {
+      "episode": 13400,
+      "avg_reward": 1743.69
+    },
+    {
+      "episode": 13500,
+      "avg_reward": 1682.48
+    },
+    {
+      "episode": 13600,
+      "avg_reward": 1939.25
+    },
+    {
+      "episode": 13700,
+      "avg_reward": 1681.24
+    },
+    {
+      "episode": 13800,
+      "avg_reward": 1839.13
+    },
+    {
+      "episode": 13900,
+      "avg_reward": 1827.46
+    },
+    {
+      "episode": 14000,
+      "avg_reward": 1902.66
+    },
+    {
+      "episode": 14100,
+      "avg_reward": 1808.75
+    },
+    {
+      "episode": 14200,
+      "avg_reward": 1904.11
+    },
+    {
+      "episode": 14300,
+      "avg_reward": 1705.54
+    },
+    {
+      "episode": 14400,
+      "avg_reward": 1806.43
+    },
+    {
+      "episode": 14500,
+      "avg_reward": 1738.38
+    },
+    {
+      "episode": 14600,
+      "avg_reward": 1705.97
+    },
+    {
+      "episode": 14700,
+      "avg_reward": 1951.04
+    },
+    {
+      "episode": 14800,
+      "avg_reward": 1917.88
+    },
+    {
+      "episode": 14900,
+      "avg_reward": 1917.27
+    },
+    {
+      "episode": 15000,
+      "avg_reward": 1878.66
+    },
+    {
+      "episode": 15100,
+      "avg_reward": 1854.22
+    },
+    {
+      "episode": 15200,
+      "avg_reward": 1884.49
+    },
+    {
+      "episode": 15300,
+      "avg_reward": 1927.04
+    },
+    {
+      "episode": 15400,
+      "avg_reward": 1865.93
+    },
+    {
+      "episode": 15500,
+      "avg_reward": 1890.33
+    },
+    {
+      "episode": 15600,
+      "avg_reward": 1962.19
+    },
+    {
+      "episode": 15700,
+      "avg_reward": 1848.22
+    },
+    {
+      "episode": 15800,
+      "avg_reward": 2006.96
+    },
+    {
+      "episode": 15900,
+      "avg_reward": 2012.71
+    },
+    {
+      "episode": 16000,
+      "avg_reward": 2005.11
+    },
+    {
+      "episode": 16100,
+      "avg_reward": 2133.54
+    },
+    {
+      "episode": 16200,
+      "avg_reward": 2103.39
+    },
+    {
+      "episode": 16300,
+      "avg_reward": 1903.12
+    },
+    {
+      "episode": 16400,
+      "avg_reward": 1994.66
+    },
+    {
+      "episode": 16500,
+      "avg_reward": 1824.91
+    },
+    {
+      "episode": 16600,
+      "avg_reward": 1869.54
+    },
+    {
+      "episode": 16700,
+      "avg_reward": 2106.55
+    },
+    {
+      "episode": 16800,
+      "avg_reward": 2120.7
+    },
+    {
+      "episode": 16900,
+      "avg_reward": 2107.4
+    },
+    {
+      "episode": 17000,
+      "avg_reward": 2199.13
+    },
+    {
+      "episode": 17100,
+      "avg_reward": 2015.61
+    },
+    {
+      "episode": 17200,
+      "avg_reward": 2036.47
+    },
+    {
+      "episode": 17300,
+      "avg_reward": 2046.56
+    },
+    {
+      "episode": 17400,
+      "avg_reward": 2054.92
+    },
+    {
+      "episode": 17500,
+      "avg_reward": 1992.61
+    },
+    {
+      "episode": 17600,
+      "avg_reward": 2159.87
+    },
+    {
+      "episode": 17700,
+      "avg_reward": 1924.16
+    },
+    {
+      "episode": 17800,
+      "avg_reward": 2170.08
+    },
+    {
+      "episode": 17900,
+      "avg_reward": 2154.12
+    },
+    {
+      "episode": 18000,
+      "avg_reward": 2176.46
+    },
+    {
+      "episode": 18100,
+      "avg_reward": 2218.24
+    },
+    {
+      "episode": 18200,
+      "avg_reward": 2116.69
+    },
+    {
+      "episode": 18300,
+      "avg_reward": 2012.4
+    },
+    {
+      "episode": 18400,
+      "avg_reward": 2136.45
+    },
+    {
+      "episode": 18500,
+      "avg_reward": 2060.02
+    },
+    {
+      "episode": 18600,
+      "avg_reward": 1980.25
+    },
+    {
+      "episode": 18700,
+      "avg_reward": 2189.45
+    },
+    {
+      "episode": 18800,
+      "avg_reward": 2197.69
+    },
+    {
+      "episode": 18900,
+      "avg_reward": 2118.57
+    },
+    {
+      "episode": 19000,
+      "avg_reward": 2323.22
+    },
+    {
+      "episode": 19100,
+      "avg_reward": 2133.74
+    },
+    {
+      "episode": 19200,
+      "avg_reward": 2154.12
+    },
+    {
+      "episode": 19300,
+      "avg_reward": 2190.97
+    },
+    {
+      "episode": 19400,
+      "avg_reward": 2123.47
+    },
+    {
+      "episode": 19500,
+      "avg_reward": 2017.51
+    },
+    {
+      "episode": 19600,
+      "avg_reward": 2220.84
+    },
+    {
+      "episode": 19700,
+      "avg_reward": 2033.42
+    },
+    {
+      "episode": 19800,
+      "avg_reward": 2215.48
+    },
+    {
+      "episode": 19900,
+      "avg_reward": 2226.48
+    },
+    {
+      "episode": 20000,
+      "avg_reward": 2295.79
+    },
+    {
+      "episode": 20100,
+      "avg_reward": 2404.81
+    },
+    {
+      "episode": 20200,
+      "avg_reward": 2284.25
+    },
+    {
+      "episode": 20300,
+      "avg_reward": 2146.97
+    },
+    {
+      "episode": 20400,
+      "avg_reward": 2237.54
+    },
+    {
+      "episode": 20500,
+      "avg_reward": 2141.37
+    },
+    {
+      "episode": 20600,
+      "avg_reward": 2073.35
+    },
+    {
+      "episode": 20700,
+      "avg_reward": 2323.97
+    },
+    {
+      "episode": 20800,
+      "avg_reward": 2255.48
+    },
+    {
+      "episode": 20900,
+      "avg_reward": 2238.21
+    },
+    {
+      "episode": 21000,
+      "avg_reward": 2380.78
+    },
+    {
+      "episode": 21100,
+      "avg_reward": 2195.07
+    },
+    {
+      "episode": 21200,
+      "avg_reward": 2189.8
+    },
+    {
+      "episode": 21300,
+      "avg_reward": 2299.14
+    },
+    {
+      "episode": 21400,
+      "avg_reward": 2234.0
+    },
+    {
+      "episode": 21500,
+      "avg_reward": 2126.98
+    },
+    {
+      "episode": 21600,
+      "avg_reward": 2282.0
+    },
+    {
+      "episode": 21700,
+      "avg_reward": 2093.91
+    },
+    {
+      "episode": 21800,
+      "avg_reward": 2318.94
+    },
+    {
+      "episode": 21900,
+      "avg_reward": 2274.55
+    },
+    {
+      "episode": 22000,
+      "avg_reward": 2467.86
+    },
+    {
+      "episode": 22100,
+      "avg_reward": 2430.81
+    },
+    {
+      "episode": 22200,
+      "avg_reward": 2359.93
+    },
+    {
+      "episode": 22300,
+      "avg_reward": 2272.75
+    },
+    {
+      "episode": 22400,
+      "avg_reward": 2272.39
+    },
+    {
+      "episode": 22500,
+      "avg_reward": 2228.89
+    },
+    {
+      "episode": 22600,
+      "avg_reward": 2115.76
+    },
+    {
+      "episode": 22700,
+      "avg_reward": 2385.33
+    },
+    {
+      "episode": 22800,
+      "avg_reward": 2383.38
+    },
+    {
+      "episode": 22900,
+      "avg_reward": 2379.88
+    },
+    {
+      "episode": 23000,
+      "avg_reward": 2484.82
+    },
+    {
+      "episode": 23100,
+      "avg_reward": 2254.41
+    },
+    {
+      "episode": 23200,
+      "avg_reward": 2332.01
+    },
+    {
+      "episode": 23300,
+      "avg_reward": 2346.2
+    },
+    {
+      "episode": 23400,
+      "avg_reward": 2307.14
+    },
+    {
+      "episode": 23500,
+      "avg_reward": 2237.2
+    },
+    {
+      "episode": 23600,
+      "avg_reward": 2364.59
+    },
+    {
+      "episode": 23700,
+      "avg_reward": 2208.2
+    },
+    {
+      "episode": 23800,
+      "avg_reward": 2363.7
+    },
+    {
+      "episode": 23900,
+      "avg_reward": 2370.81
+    },
+    {
+      "episode": 24000,
+      "avg_reward": 2494.32
+    },
+    {
+      "episode": 24100,
+      "avg_reward": 2539.77
+    },
+    {
+      "episode": 24200,
+      "avg_reward": 2465.21
+    },
+    {
+      "episode": 24300,
+      "avg_reward": 2333.59
+    },
+    {
+      "episode": 24400,
+      "avg_reward": 2331.72
+    },
+    {
+      "episode": 24500,
+      "avg_reward": 2265.52
+    },
+    {
+      "episode": 24600,
+      "avg_reward": 2189.06
+    },
+    {
+      "episode": 24700,
+      "avg_reward": 2490.21
+    },
+    {
+      "episode": 24800,
+      "avg_reward": 2473.0
+    },
+    {
+      "episode": 24900,
+      "avg_reward": 2394.0
+    },
+    {
+      "episode": 25000,
+      "avg_reward": 2557.6
+    },
+    {
+      "episode": 25100,
+      "avg_reward": 2288.0
+    },
+    {
+      "episode": 25200,
+      "avg_reward": 2377.9
+    },
+    {
+      "episode": 25300,
+      "avg_reward": 2422.51
+    },
+    {
+      "episode": 25400,
+      "avg_reward": 2380.66
+    },
+    {
+      "episode": 25500,
+      "avg_reward": 2301.26
+    },
+    {
+      "episode": 25600,
+      "avg_reward": 2426.37
+    },
+    {
+      "episode": 25700,
+      "avg_reward": 2274.21
+    },
+    {
+      "episode": 25800,
+      "avg_reward": 2440.59
+    },
+    {
+      "episode": 25900,
+      "avg_reward": 2444.83
+    },
+    {
+      "episode": 26000,
+      "avg_reward": 2524.1
+    },
+    {
+      "episode": 26100,
+      "avg_reward": 2585.08
+    },
+    {
+      "episode": 26200,
+      "avg_reward": 2524.3
+    },
+    {
+      "episode": 26300,
+      "avg_reward": 2364.95
+    },
+    {
+      "episode": 26400,
+      "avg_reward": 2394.67
+    },
+    {
+      "episode": 26500,
+      "avg_reward": 2333.48
+    },
+    {
+      "episode": 26600,
+      "avg_reward": 2263.23
+    },
+    {
+      "episode": 26700,
+      "avg_reward": 2526.14
+    },
+    {
+      "episode": 26800,
+      "avg_reward": 2516.36
+    },
+    {
+      "episode": 26900,
+      "avg_reward": 2488.36
+    },
+    {
+      "episode": 27000,
+      "avg_reward": 2576.01
+    },
+    {
+      "episode": 27100,
+      "avg_reward": 2354.8
+    },
+    {
+      "episode": 27200,
+      "avg_reward": 2397.2
+    },
+    {
+      "episode": 27300,
+      "avg_reward": 2452.62
+    },
+    {
+      "episode": 27400,
+      "avg_reward": 2399.53
+    }
+  ],
+  "baselines": [
+    {
+      "policy": "q_learning",
+      "avg_reward": 2441.19
+    },
+    {
+      "policy": "random",
+      "avg_reward": 273.84
+    },
+    {
+      "policy": "greedy_threshold",
+      "avg_reward": 2425.12
+    }
+  ]
+}

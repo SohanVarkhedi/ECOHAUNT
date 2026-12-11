@@ -146,5 +146,32 @@
         52000
       ]
     ]
-  }
+  },
+  "top_incidents": [
+    {
+      "anomaly_id": "A0003",
+      "zone_id": "LAB",
+      "metric": "energy",
+      "label": "phantom_load",
+      "start": "2026-11-03T02:00",
+      "end": "2026-11-03T05:45",
+      "excess": 15.84,
+      "measured_inr": 115.63,
+      "estimated_annual_inr": {
+        "p10": 4200.0,
+        "p50": 6800.0,
+        "p90": 9900.0
+      },
+      "estimated_annual_kwh": {
+        "p10": 580.0,
+        "p50": 930.0,
+        "p90": 1360.0
+      },
+      "estimated_annual_l": {
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 0.0
+      }
+    }
+  ]
 }

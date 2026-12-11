@@ -4,7 +4,7 @@ Everything that crosses a folder boundary is defined here. **Change this file on
 `contract-change` PR approved by both other teammates.** Examples of every shape live in
 `contracts/fixtures/`, and `make check` verifies them.
 
-Version: `1.3` (bump the minor number on every contract change and note it at the bottom).
+Version: `1.4` (bump the minor number on every contract change and note it at the bottom).
 
 ---
 
@@ -152,12 +152,12 @@ All JSON. Fixture file for each response in brackets.
 | GET | `/api/zones` | Zones with devices and map rectangles [`zones.json`] |
 | GET | `/api/levels` | `[{"level_id","n","title","blurb","minutes"}]` [`levels.json`] |
 | GET | `/api/readings?zone_id=LAB&metric=energy&start=...&end=...` | `[{"ts","value","expected","occupancy","scheduled","anomaly_id"}]` [`readings_lab_energy.json`] |
-| GET | `/api/anomalies?zone_id=&since=` | Anomalies, newest first [`anomalies.json`] |
+| GET | `/api/anomalies?zone_id=&since=` | Incident anomalies (`start`, `end`, `n_intervals`, `actual_total`, `expected_total`, `excess`, `robust_z_max`, `label`), newest first [`anomalies.json`] |
 | GET | `/api/recommendations` | Open recommendations with savings [`recommendations.json`] |
 | GET | `/api/assumptions` | Assumption table [`assumptions.json`] |
 | GET | `/api/summary` | Console KPI strip and floor-plan heat [`summary.json`] |
-| GET | `/api/analytics/scorecard` | Detector evaluation per scenario [`scorecard.json`] |
-| GET | `/api/analytics/montecarlo` | 1,000-semester results [`montecarlo.json`] |
+| GET | `/api/analytics/scorecard` | Detector evaluation per scenario + 4-variant `ablation` table [`scorecard.json`] |
+| GET | `/api/analytics/montecarlo` | 1,000-semester results for 3 policies + `top_incidents` with P10/P50/P90 [`montecarlo.json`] |
 | GET | `/api/analytics/rl` | Learning curve and baselines [`rl.json`] |
 | GET | `/api/model-card` | Baseline accuracy (CV(RMSE), NMBE per zone) and detector settings [`model_card.json`] |
 | GET | `/api/ghost/{night_id}` | AI warden's recorded path for a night [`ghost_level5_seed42.json`] |
@@ -215,3 +215,4 @@ Server → client: `{"type":"feed", ...}` [`ws_feed.json`] and `{"type":"zone_up
 - 1.1 — train/serve split: Detector moves to data_engine/models (Sohan), World/rules/levels to backend/app/game (Siddharth); physics.zone_reading; /api/model-card; tick.ghost; World tick adds day_type, hour, outdoor_temp_c.
 - 1.2 — results dashboard endpoints: `/api/results/comparison?night_id=` and `/api/results/detection`.
 - 1.3 — `savings_range(anomaly, n=10000, seed=42)` reads assumptions from `school.yaml`; `data_engine/out/` adds `anomalies.json` and `assumptions.json`.
+- 1.4 — `anomalies.json` switches from per-interval rows to incidents (`start`, `end`, `n_intervals`, `actual_total`, `expected_total`, `excess`, `robust_z_max`); `scorecard.json` adds 4-variant `ablation`; `/api/analytics/montecarlo` adds `top_incidents` (P10/P50/P90).

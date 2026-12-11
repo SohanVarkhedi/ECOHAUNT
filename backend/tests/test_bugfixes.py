@@ -446,6 +446,65 @@ def test_med1_summary_uses_higher_metric_ratio_and_24h_inr_per_day(tmp_path: Pat
     assert lab_pri["inr_per_day"] == pytest.approx(73.0, abs=0.5), f"old anomaly leaked into inr_per_day: {lab_pri}"
 
 
+def test_med2_recommendations_per_event_annualization_and_water_litres(tmp_path: Path):
+    """Recommendations average excess per occurrence before multiplying by events_per_year and include 'l' for water."""
+    db_file = _make_seeded_db(tmp_path)
+    # 4 separate weekly occurrences of LAB phantom_load, each with 10 kWh excess (40 kWh total across 4 events)
+    # + 2 separate occurrences of WASH night_leak, each with 500 L excess (1000 L total across 2 events)
+    db.upsert_anomalies(
+        [
+            {
+                "anomaly_id": f"AL{i}",
+                "ts": f"2026-10-{1 + i * 7:02d}T21:00",
+                "zone_id": "LAB",
+                "metric": "energy",
+                "actual": 10.2,
+                "expected": 0.2,
+                "robust_z": 12.0,
+                "iforest": True,
+                "confidence": "high",
+                "label": "phantom_load",
+                "explanation": "lab phantom",
+                "acknowledged": False,
+            }
+            for i in range(4)
+        ]
+        + [
+            {
+                "anomaly_id": f"AW{i}",
+                "ts": f"2026-10-{2 + i * 7:02d}T02:00",
+                "zone_id": "WASH",
+                "metric": "water",
+                "actual": 510.0,
+                "expected": 10.0,
+                "robust_z": 9.0,
+                "iforest": True,
+                "confidence": "high",
+                "label": "night_leak",
+                "explanation": "wash leak",
+                "acknowledged": False,
+            }
+            for i in range(2)
+        ],
+        db_path=db_file,
+    )
+
+    recs = recommend.recommendations(db_path=db_file)
+    lab = next(r for r in recs if r["zone_id"] == "LAB" and r["label"] == "phantom_load")
+    # Total observed excess = 40 kWh; per-event average = 10 kWh * 18 events/yr * ~0.9 ≈ 162 kWh (NOT 4x = ~648 kWh!)
+    assert lab["observed_excess"]["kwh"] == pytest.approx(40.0, abs=0.1)
+    assert 100.0 <= lab["estimated_annual"]["kwh"]["p50"] <= 230.0, (
+        f"annualized kWh looks inflated by multi-occurrence sum: {lab['estimated_annual']['kwh']}"
+    )
+
+    wash = next(r for r in recs if r["zone_id"] == "WASH" and r["label"] == "night_leak")
+    assert "l" in wash["estimated_annual"], "water recommendation missing 'l' range in estimated_annual"
+    assert {"p10", "p50", "p90"} <= set(wash["estimated_annual"]["l"].keys())
+    # Per-event = 500 L * 20 events/yr * ~0.92 ≈ 9,200 L (NOT 2x = ~18,400 L)
+    assert 6000.0 <= wash["estimated_annual"]["l"]["p50"] <= 12500.0
+
+
+
 
 
 

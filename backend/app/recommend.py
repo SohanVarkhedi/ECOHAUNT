@@ -4,6 +4,7 @@ Output shape: contracts/fixtures/recommendations.json.
 """
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -239,6 +240,23 @@ def outcome_recommendation(
     }
 
 
+def _count_occurrences(items_sorted: list[dict[str, Any]], gap_hours: float = 2.0) -> int:
+    """Count distinct anomaly episodes separated by more than `gap_hours`."""
+    if not items_sorted:
+        return 1
+    episodes = 1
+    prev_dt: datetime | None = None
+    for row in items_sorted:
+        try:
+            cur_dt = datetime.fromisoformat(str(row["ts"]))
+        except ValueError:
+            continue
+        if prev_dt is not None and (cur_dt - prev_dt).total_seconds() > gap_hours * 3600.0:
+            episodes += 1
+        prev_dt = cur_dt
+    return episodes
+
+
 def recommendations(db_path: Path | None = None) -> list[dict[str, Any]]:
     """Build open recommendations from detected anomalies in greencampus.db."""
     path = db_path or DB_PATH
@@ -260,18 +278,31 @@ def recommendations(db_path: Path | None = None) -> list[dict[str, Any]]:
         l_excess = sum(max(0.0, r["actual"] - r["expected"]) for r in items_sorted if r["metric"] == "water")
         inr_excess = measured_inr(kwh_excess, l_excess)
 
+        n_events = _count_occurrences(items_sorted)
+        kwh_per_event = max(kwh_excess, 0.0) / n_events
+        l_per_event = max(l_excess, 0.0) / n_events
+
         first_ts = items_sorted[0]["ts"]
         last_ts = items_sorted[-1]["ts"]
         window = first_ts if first_ts == last_ts else f"{first_ts} to {last_ts}"
 
         tpl = _template_for(zone_id, label)
         est = estimate_annual_savings(
-            kwh_per_event=max(kwh_excess, 0.0),
-            l_per_event=max(l_excess, 0.0),
+            kwh_per_event=kwh_per_event,
+            l_per_event=l_per_event,
             events_per_year=tpl["events_per_year"],
             fix_effectiveness=tpl["fix_effectiveness"],
             seed=idx,
         )
+
+        estimated_annual: dict[str, Any] = {
+            "kwh": est["kwh"],
+            "inr": est["inr"],
+            "co2_kg": {"p50": est["co2_kg"]["p50"]},
+            "kind": "estimated",
+        }
+        if label in ("night_leak", "overflow") or l_excess > 0:
+            estimated_annual["l"] = est["l"]
 
         out.append(
             {
@@ -288,12 +319,7 @@ def recommendations(db_path: Path | None = None) -> list[dict[str, Any]]:
                     "window": window,
                     "kind": "measured",
                 },
-                "estimated_annual": {
-                    "kwh": est["kwh"],
-                    "inr": est["inr"],
-                    "co2_kg": {"p50": est["co2_kg"]["p50"]},
-                    "kind": "estimated",
-                },
+                "estimated_annual": estimated_annual,
                 "assumptions": list(tpl["assumptions"]),
             }
         )

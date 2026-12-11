@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from data_engine.models.detector import Detector
 
-from . import db, recommend, savings
+from . import db, recommend, results, savings
 from . import session as sessions
 from .config import DB_PATH, FIXTURES, FRONTEND, OUT, SECONDS_PER_STEP, VERSION
 from .fixtures import fixture, real_or_fixture
@@ -271,6 +271,19 @@ def join():
 @app.get("/api/leaderboard")
 def leaderboard(night_id: str | None = None):
     return real_or_fixture(db.get_leaderboard, "leaderboard.json", night_id, DB_PATH)
+
+
+@app.get("/api/results/comparison")
+def results_comparison(night_id: str = "level1"):
+    try:
+        return results.build_comparison(night_id, db_path=DB_PATH, out_dir=OUT)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail=f"unknown night_id: {night_id}")
+
+
+@app.get("/api/results/detection")
+def results_detection():
+    return results.build_detection(out_dir=OUT)
 
 
 @app.post("/api/sessions")

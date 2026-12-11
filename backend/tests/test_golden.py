@@ -59,6 +59,8 @@ ENDPOINTS = {
     "/api/summary": "summary.json", "/api/analytics/scorecard": "scorecard.json", "/api/analytics/montecarlo": "montecarlo.json",
     "/api/analytics/rl": "rl.json", "/api/ghost/seed42": "ghost_level5_seed42.json", "/api/leaderboard": "leaderboard.json",
     "/api/join": "join.json", "/api/model-card": "model_card.json",
+    "/api/results/comparison?night_id=level1": "results_comparison.json",
+    "/api/results/detection": "results_detection.json",
 }
 
 

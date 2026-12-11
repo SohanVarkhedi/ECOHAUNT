@@ -273,3 +273,37 @@ def get_warden_savings_total(db_path: Path = DB_PATH) -> float:
     with _connect(db_path) as con:
         row = con.execute("SELECT COALESCE(SUM(inr_saved), 0.0) AS total FROM decisions").fetchone()
     return float(row["total"]) if row else 0.0
+
+
+def get_best_session_run(
+    night_id: str,
+    mode: str,
+    db_path: Path | None = None,
+) -> dict[str, Any] | None:
+    """Return the best recorded session run (points, kwh_saved, l_saved, inr_saved) for night_id x mode."""
+    path = db_path or DB_PATH
+    if not Path(path).exists():
+        return None
+    sql = (
+        "SELECT session_id, player, "
+        "ROUND(SUM(points), 2) AS points, "
+        "ROUND(SUM(kwh_saved), 2) AS kwh_saved, "
+        "ROUND(SUM(l_saved), 1) AS l_saved, "
+        "ROUND(SUM(inr_saved), 2) AS inr_saved "
+        "FROM decisions "
+        "WHERE night_id = ? AND mode = ? AND (points != 0 OR inr_saved != 0) "
+        "GROUP BY session_id, player "
+        "ORDER BY points DESC, inr_saved DESC LIMIT 1"
+    )
+    with _connect(path) as con:
+        row = con.execute(sql, (night_id, mode)).fetchone()
+    if not row:
+        return None
+    return {
+        "session_id": row["session_id"],
+        "player": row["player"],
+        "points": float(row["points"]),
+        "kwh_saved": float(row["kwh_saved"]),
+        "l_saved": float(row["l_saved"]),
+        "inr_saved": float(row["inr_saved"]),
+    }

@@ -636,6 +636,119 @@ def test_hygiene7_analytics_unknown_returns_404():
     assert r.status_code == 404
 
 
+def test_results9_comparison_endpoint_decisions_ghost_and_headless(tmp_path: Path, monkeypatch):
+    """/api/results/comparison returns nobody, rookie, assisted, ai_warden; uses DB/ghost or headless World."""
+    import json
+    from backend.tests.test_golden import _match
+
+    db_file = _make_seeded_db(tmp_path)
+    # Seed one assisted human run for level1 in decisions
+    db.insert_decision(
+        {
+            "session_id": "S-best",
+            "player": "Siddharth",
+            "mode": "assisted",
+            "night_id": "level1",
+            "clock": "20:00",
+            "zone_id": "C1B",
+            "device_id": "C1B-LIGHT-1",
+            "action": "switch_off",
+            "result": "fixed_right",
+            "points": 1.0,
+            "kwh_saved": 6.27,
+            "l_saved": 0.0,
+            "inr_saved": 45.77,
+        },
+        db_path=db_file,
+    )
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    # Write a ghost file for seed42 so we verify ghost file loading too
+    (out_dir / "ghost_seed42.json").write_text(
+        (FIXTURES / "ghost_level5_seed42.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(main, "DB_PATH", db_file)
+    monkeypatch.setattr(main, "OUT", out_dir)
+    client = TestClient(main.app)
+
+    r1 = client.get("/api/results/comparison?night_id=level1")
+    assert r1.status_code == 200
+    body1 = r1.json()
+    fx = json.loads((FIXTURES / "results_comparison.json").read_text(encoding="utf-8"))
+    assert not _match(fx, body1)
+
+    by_key = {e["key"]: e for e in body1["entries"]}
+    assert list(by_key.keys()) == ["nobody", "rookie", "assisted", "ai_warden"]
+    assert by_key["nobody"]["source"] == "baseline"
+    assert by_key["assisted"]["source"] == "decisions"
+    assert by_key["assisted"]["inr_saved"] == pytest.approx(45.77, abs=0.05)
+    assert by_key["rookie"]["source"] == "simulated"
+    assert by_key["ai_warden"]["source"] == "simulated"
+    assert by_key["nobody"]["inr_wasted"] >= by_key["rookie"]["inr_wasted"] >= by_key["ai_warden"]["inr_wasted"]
+
+    # Seed42 uses real ghost file when available
+    r2 = client.get("/api/results/comparison?night_id=seed42")
+    assert r2.status_code == 200
+    by_key2 = {e["key"]: e for e in r2.json()["entries"]}
+    assert by_key2["ai_warden"]["source"] == "ghost"
+    assert by_key2["ai_warden"]["points"] == pytest.approx(3.2)
+
+
+def test_results10_detection_merges_scorecard_and_model_card(tmp_path: Path, monkeypatch):
+    """/api/results/detection merges scorecard + model_card per_zone with fixture fallback."""
+    import json
+    from backend.tests.test_golden import _match
+
+    fx = json.loads((FIXTURES / "results_detection.json").read_text(encoding="utf-8"))
+    out_dir = tmp_path / "out"
+    (out_dir / "models").mkdir(parents=True)
+    monkeypatch.setattr(main, "OUT", out_dir)
+    client = TestClient(main.app)
+
+    # Missing both files -> fixture fallback still matches contract
+    r_fb = client.get("/api/results/detection")
+    assert r_fb.status_code == 200
+    assert not _match(fx, r_fb.json())
+
+    # Real scorecard + real model_card -> merged cleanly
+    (out_dir / "scorecard.json").write_text(
+        json.dumps(
+            {
+                "scenarios": [
+                    {"scenario": "phantom_load", "precision": 0.99, "recall": 1.0, "median_delay_steps": 1}
+                ],
+                "false_alarms_per_week": 0.5,
+            }
+        ),
+        encoding="utf-8",
+    )
+    (out_dir / "models" / "model_card.json").write_text(
+        json.dumps(
+            {
+                "version": "test-gbr-1",
+                "baseline": {
+                    "model": "HistGradientBoostingRegressor",
+                    "per_zone": [
+                        {"zone_id": "LAB", "metric": "energy", "cv_rmse": 0.12, "nmbe": -0.01, "r2": 0.95, "passes_g14": True}
+                    ],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    r_live = client.get("/api/results/detection")
+    assert r_live.status_code == 200
+    body = r_live.json()
+    assert not _match(fx, body)
+    assert body["model_version"] == "test-gbr-1"
+    assert body["false_alarms_per_week"] == 0.5
+    assert body["scenarios"][0]["precision"] == 0.99
+    assert body["per_zone"][0]["cv_rmse"] == 0.12
+
+
+
 
 
 

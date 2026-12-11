@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timedelta
 import io
 import json
 import os
@@ -96,6 +97,13 @@ def _real_summary() -> dict[str, Any]:
     for a in open_anoms:
         open_by_zone.setdefault(a["zone_id"], []).append(a)
 
+    # Last-24h window relative to as_of for true daily rate (inr_per_day)
+    try:
+        as_of_dt = datetime.fromisoformat(as_of)
+        cutoff_24h = (as_of_dt - timedelta(hours=24)).isoformat(timespec="minutes")
+    except ValueError:
+        cutoff_24h = as_of[:10]
+
     energy_df = scored[scored["metric"] == "energy"]
     water_df = scored[scored["metric"] == "water"]
 
@@ -116,10 +124,18 @@ def _real_summary() -> dict[str, Any]:
         z_df = scored[scored["zone_id"] == zid]
         ratio = 1.0
         if not z_df.empty:
-            latest_z = z_df.sort_values("ts").iloc[-1]
-            exp = float(latest_z["expected"])
-            val = float(latest_z["value"])
-            ratio = round(val / exp, 2) if exp > 1e-6 else 1.0
+            metric_ratios: list[float] = []
+            for _, m_df in z_df.groupby("metric"):
+                latest_m = m_df.sort_values("ts").iloc[-1]
+                exp = float(latest_m["expected"])
+                val = float(latest_m["value"])
+                if exp > 1e-6:
+                    metric_ratios.append(round(val / exp, 2))
+                elif val > 1e-6:
+                    metric_ratios.append(round(val, 2))
+                else:
+                    metric_ratios.append(1.0)
+            ratio = max(metric_ratios) if metric_ratios else 1.0
         has_alert = zid in open_by_zone
         zones_summary.append(
             {
@@ -130,10 +146,12 @@ def _real_summary() -> dict[str, Any]:
         )
         if has_alert:
             z_anoms = open_by_zone[zid]
-            z_kwh = sum(max(0.0, a["actual"] - a["expected"]) for a in z_anoms if a["metric"] == "energy")
-            z_l = sum(max(0.0, a["actual"] - a["expected"]) for a in z_anoms if a["metric"] == "water")
+            z_recent = [a for a in z_anoms if a["ts"] >= cutoff_24h]
+            z_kwh = sum(max(0.0, a["actual"] - a["expected"]) for a in z_recent if a["metric"] == "energy")
+            z_l = sum(max(0.0, a["actual"] - a["expected"]) for a in z_recent if a["metric"] == "water")
             inr_per_day = round(savings.measured_inr(z_kwh, z_l), 2)
-            conf = "high" if any(a["confidence"] == "high" for a in z_anoms) else "review"
+            conf_pool = z_recent or z_anoms
+            conf = "high" if any(a["confidence"] == "high" for a in conf_pool) else "review"
             priority_rows.append({"zone_id": zid, "inr_per_day": inr_per_day, "confidence": conf})
 
     priority_rows.sort(

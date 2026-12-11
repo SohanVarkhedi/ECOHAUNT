@@ -6,8 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from backend.app import db
-from backend.app.config import ROOT
+from fastapi.testclient import TestClient
+
+from backend.app import db, main, recommend
+from backend.app.config import FIXTURES, ROOT
 from backend.app.game.world import World, load_night, random_night
 from backend.app.session import Session
 
@@ -339,6 +341,110 @@ def test_bug5_level4_genuine_false_alarm_does_not_lock_e2_and_waste_matches_on_d
     # Only AUDI-AC-1 (9.0 kW) + C1A-AC-1 (2.61 kW) are actually on — AUDI-STAGE-1 (2.0 kW) must NOT be counted
     expected_locked_kw = devs2["AUDI-AC-1"]["kw"] + devs2["C1A-AC-1"]["kw"]
     assert (w2._kwh_wasted - wasted_prev) == pytest.approx(expected_locked_kw * 0.25, abs=1e-6)
+
+
+def _make_seeded_db(tmp_path: Path) -> Path:
+    import json
+
+    db_file = tmp_path / "greencampus.db"
+    con = sqlite3.connect(db_file)
+    con.executescript((ROOT / "contracts" / "schema.sql").read_text(encoding="utf-8"))
+    zones = json.loads((FIXTURES / "zones.json").read_text(encoding="utf-8"))
+    for z in zones:
+        m = z["map"]
+        con.execute(
+            "INSERT INTO zones VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (z["zone_id"], z["name"], ",".join(z["metrics"]), m["x"], m["y"], m["w"], m["h"]),
+        )
+        for d in z["devices"]:
+            con.execute(
+                "INSERT INTO devices VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (d["device_id"], z["zone_id"], d["kind"], d["label"], d["rated_kw"], d["rated_lpm"], int(d["always_on"])),
+            )
+    con.commit()
+    con.close()
+    return db_file
+
+
+def test_med1_summary_uses_higher_metric_ratio_and_24h_inr_per_day(tmp_path: Path, monkeypatch):
+    """Dual-metric zones use max actual/expected ratio; inr_per_day counts only open anomalies in last 24h."""
+    db_file = _make_seeded_db(tmp_path)
+    con = sqlite3.connect(db_file)
+    # WASH has BOTH water (huge leak: 120 L vs expected ~10) and energy (normal: 0.05 vs ~0.05) at same latest ts.
+    # Insert water BEFORE energy so sort_values('ts').iloc[-1] would previously pick energy!
+    con.executemany(
+        "INSERT INTO readings VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+            ("2026-11-10T02:15", "WASH", "water", 120.0, "L", 0, 0, 0, "weekday", 2, 20.0),
+            ("2026-11-10T02:15", "WASH", "energy", 0.05, "kWh", 0, 0, 0, "weekday", 2, 20.0),
+            ("2026-11-10T02:15", "LAB", "energy", 1.2, "kWh", 0, 0, 0, "weekday", 2, 20.0),
+        ],
+    )
+    con.commit()
+    con.close()
+
+    # Fake detector returning deterministic expected values: WASH energy 0.05 (ratio 1.0), WASH water 10.0 (ratio 12.0)
+    class _Det:
+        def score_frame(self, df):
+            out = df.copy()
+            exp = []
+            for r in out.itertuples(index=False):
+                if r.zone_id == "WASH" and r.metric == "water":
+                    exp.append(10.0)
+                elif r.zone_id == "WASH" and r.metric == "energy":
+                    exp.append(0.05)
+                else:
+                    exp.append(0.2)
+            out["expected"] = exp
+            return out
+
+    db.upsert_anomalies(
+        [
+            # Old anomaly from 10 days ago — must NOT be counted in last-24h inr_per_day!
+            {
+                "anomaly_id": "A_OLD",
+                "ts": "2026-10-30T02:00",
+                "zone_id": "LAB",
+                "metric": "energy",
+                "actual": 100.0,
+                "expected": 0.2,
+                "robust_z": 20.0,
+                "iforest": True,
+                "confidence": "high",
+                "label": "phantom_load",
+                "explanation": "old",
+                "acknowledged": False,
+            },
+            # Recent anomaly inside last 24h: excess = 10.0 kWh -> 73.0 INR
+            {
+                "anomaly_id": "A_NEW",
+                "ts": "2026-11-10T01:00",
+                "zone_id": "LAB",
+                "metric": "energy",
+                "actual": 10.2,
+                "expected": 0.2,
+                "robust_z": 10.0,
+                "iforest": True,
+                "confidence": "high",
+                "label": "phantom_load",
+                "explanation": "recent",
+                "acknowledged": False,
+            },
+        ],
+        db_path=db_file,
+    )
+
+    monkeypatch.setattr(main, "DB_PATH", db_file)
+    monkeypatch.setattr(main, "_DETECTOR", _Det())
+    client = TestClient(main.app)
+    res = client.get("/api/summary").json()
+
+    wash = next(z for z in res["zones"] if z["zone_id"] == "WASH")
+    assert wash["ratio"] == pytest.approx(12.0, abs=0.1), f"expected water ratio 12.0, got {wash['ratio']}"
+
+    lab_pri = next(p for p in res["priority"] if p["zone_id"] == "LAB")
+    assert lab_pri["inr_per_day"] == pytest.approx(73.0, abs=0.5), f"old anomaly leaked into inr_per_day: {lab_pri}"
+
 
 
 

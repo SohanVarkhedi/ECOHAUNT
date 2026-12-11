@@ -132,7 +132,7 @@ _RANDOM_FAULTS: list[dict[str, Any]] = [
         "zone_id": "PUMP",
         "device_ids": ["PUMP-PUMP-1", "PUMP-TANK-1"],
         "scenario": "overflow",
-        "effect": {"on": True, "flow_lpm": 120.0},
+        "effect": {"on": True},
         "best_action": "report_maintenance",
         "ok_actions": ["switch_off"],
         "clue": {
@@ -365,21 +365,38 @@ class World:
         self._baseline_l = round(base_l, 1)
         self._baseline_inr = round(measured_inr(base_kwh, base_l), 2)
 
+    def _device_effect_rates(self, d: dict[str, Any], eff: dict[str, Any]) -> tuple[float, float]:
+        """Return (kw, flow_lpm) for one device under an event effect.
+
+        Scalar `kw` overrides only apply to electric devices (rated_kw > 0) and scalar
+        `flow_lpm` overrides only apply to water devices (rated_lpm > 0), preventing
+        multi-device events (e.g. PUMP-PUMP-1 + PUMP-TANK-1) from double-counting.
+        """
+        if not eff.get("on", True):
+            return 0.0, 0.0
+        kw_mult = float(eff.get("kw_mult", 1.0))
+        if "kw" in eff:
+            kw = float(eff["kw"]) if d["rated_kw"] > 0 else 0.0
+        else:
+            kw = d["rated_kw"] * kw_mult
+        if "flow_lpm" in eff:
+            lpm = float(eff["flow_lpm"]) if d["rated_lpm"] > 0 else 0.0
+        else:
+            lpm = d["rated_lpm"]
+        return kw, lpm
+
     def _event_rates(self, ev: dict[str, Any]) -> tuple[float, float]:
         """Return (total_kw, total_lpm) added by an event."""
         eff = ev.get("effect") or {}
-        kw_mult = float(eff.get("kw_mult", 1.0))
         total_kw = 0.0
         total_lpm = 0.0
         for did in ev.get("device_ids", []):
             d = self._devices.get(did)
             if not d:
                 continue
-            kw = float(eff["kw"]) if "kw" in eff else d["rated_kw"] * kw_mult
-            lpm = float(eff["flow_lpm"]) if "flow_lpm" in eff else d["rated_lpm"]
-            if eff.get("on", True):
-                total_kw += kw
-                total_lpm += lpm
+            kw, lpm = self._device_effect_rates(d, eff)
+            total_kw += kw
+            total_lpm += lpm
         return total_kw, total_lpm
 
     def _is_event_active(self, ev: dict[str, Any], step: int) -> bool:
@@ -413,15 +430,15 @@ class World:
             if not self._is_event_active(ev, step):
                 continue
             eff = ev.get("effect") or {}
-            kw_mult = float(eff.get("kw_mult", 1.0))
             for did in ev.get("device_ids", []):
                 d = self._devices.get(did)
                 if not d or did in self._device_locked_off:
                     continue
                 is_on = bool(eff.get("on", True))
+                kw, lpm = self._device_effect_rates(d, eff)
                 d["on"] = is_on
-                d["kw"] = (float(eff["kw"]) if "kw" in eff else d["rated_kw"] * kw_mult) if is_on else 0.0
-                d["flow_lpm"] = (float(eff["flow_lpm"]) if "flow_lpm" in eff else d["rated_lpm"]) if is_on else 0.0
+                d["kw"] = kw
+                d["flow_lpm"] = lpm
 
             if ev["scenario"] == "genuine":
                 # Genuine events with non-always-on devices represent scheduled evening activity

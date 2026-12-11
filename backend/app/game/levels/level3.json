@@ -51,8 +51,7 @@
       ],
       "scenario": "overflow",
       "effect": {
-        "on": true,
-        "flow_lpm": 120.0
+        "on": true
       },
       "best_action": "report_maintenance",
       "ok_actions": [

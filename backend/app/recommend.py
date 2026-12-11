@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from . import db
-from .config import DB_PATH
+from .config import DB_PATH, OUT
 from .savings import estimate_annual_savings, measured_inr
 
 ZONE_NAMES: dict[str, str] = {
@@ -231,8 +231,7 @@ def outcome_recommendation(
     est = estimate_annual_savings(
         kwh_per_event=eff_kwh,
         l_per_event=eff_l,
-        events_per_year=tpl["events_per_year"],
-        fix_effectiveness=tpl["fix_effectiveness"],
+        label=scenario,
         seed=seed,
     )
     return {
@@ -262,10 +261,11 @@ def _count_occurrences(items_sorted: list[dict[str, Any]], gap_hours: float = 2.
     return episodes
 
 
-def recommendations(db_path: Path | None = None) -> list[dict[str, Any]]:
-    """Build open recommendations from detected anomalies in greencampus.db."""
+def recommendations(db_path: Path | None = None, out_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Build open recommendations from detected anomalies (DB or data_engine/out/anomalies.json)."""
     path = db_path or DB_PATH
-    anoms = db.get_anomalies(db_path=path)
+    out_p = out_dir or OUT
+    anoms = db.load_anomalies(db_path=path, out_dir=out_p)
     open_anoms = [a for a in anoms if not a.get("acknowledged")]
     if not open_anoms:
         return []
@@ -295,8 +295,7 @@ def recommendations(db_path: Path | None = None) -> list[dict[str, Any]]:
         est = estimate_annual_savings(
             kwh_per_event=kwh_per_event,
             l_per_event=l_per_event,
-            events_per_year=tpl["events_per_year"],
-            fix_effectiveness=tpl["fix_effectiveness"],
+            label=label,
             seed=idx,
         )
 

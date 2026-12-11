@@ -1,10 +1,11 @@
 """Observed excess (measured) vs estimated annual savings (Monte Carlo range). Owner: Siddharth."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
-import numpy as np
-
+from .config import OUT
 from .game.rules import CO2_KG_PER_KWH, TARIFF_INR_PER_KWH, WATER_INR_PER_KL
 
 ASSUMPTIONS_TABLE: list[dict[str, Any]] = [
@@ -59,9 +60,14 @@ ASSUMPTIONS_TABLE: list[dict[str, Any]] = [
     },
 ]
 
+_ZERO_PCT: dict[str, float] = {"p10": 0.0, "p50": 0.0, "p90": 0.0}
 
-def assumptions() -> list[dict[str, Any]]:
-    """Return the transparent assumption table (matches contracts/fixtures/assumptions.json)."""
+
+def assumptions(out_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Return assumptions from data_engine/out/assumptions.json if present, else fallback table."""
+    p = (out_dir or OUT) / "assumptions.json"
+    if p.exists():
+        return json.loads(p.read_text(encoding="utf-8"))
     return [dict(a) for a in ASSUMPTIONS_TABLE]
 
 
@@ -75,52 +81,62 @@ def measured_co2_kg(kwh: float = 0.0) -> float:
     return round(kwh * CO2_KG_PER_KWH, 2)
 
 
-def estimate_annual_savings(
-    kwh_per_event: float,
-    l_per_event: float,
-    events_per_year: float,
-    fix_effectiveness: tuple[float, float, float] = (0.7, 0.9, 1.0),
-    tariff: tuple[float, float] = (6.75, 7.80),
-    water_cost: tuple[float, float] = (40.0, 60.0),
-    n: int = 2000,
-    seed: int = 0,
-) -> dict[str, dict[str, float]]:
-    """Call Sohan's montecarlo.savings_range; fall back to local Monte Carlo until Sohan's lands."""
-    try:
-        from data_engine.analytics.montecarlo import savings_range
+def _co2_pcts(kwh_pcts: dict[str, float]) -> dict[str, float]:
+    return {
+        k: round(float(kwh_pcts[k]) * CO2_KG_PER_KWH, 2)
+        for k in ("p10", "p50", "p90")
+    }
 
-        return savings_range(
-            kwh_per_event=kwh_per_event,
-            l_per_event=l_per_event,
-            events_per_year=events_per_year,
-            fix_effectiveness=fix_effectiveness,
-            tariff=tariff,
-            water_cost=water_cost,
+
+def estimate_annual_savings(
+    kwh_per_event: float = 0.0,
+    l_per_event: float = 0.0,
+    label: str = "unusual",
+    n: int = 10000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Delegate to Sohan's data_engine.analytics.montecarlo.savings_range(anomaly, n, seed)."""
+    kwh_val = max(0.0, float(kwh_per_event))
+    l_val = max(0.0, float(l_per_event))
+    if kwh_val <= 0.0 and l_val <= 0.0:
+        return {
+            "kwh": dict(_ZERO_PCT),
+            "l": dict(_ZERO_PCT),
+            "inr": dict(_ZERO_PCT),
+            "co2_kg": dict(_ZERO_PCT),
+            "kind": "estimated",
+        }
+
+    from data_engine.analytics.montecarlo import savings_range
+
+    kwh_pct = dict(_ZERO_PCT)
+    l_pct = dict(_ZERO_PCT)
+    inr_pct = dict(_ZERO_PCT)
+
+    if kwh_val > 0.0:
+        res_e = savings_range(
+            {"metric": "energy", "actual": kwh_val, "expected": 0.0, "label": label},
             n=n,
             seed=seed,
         )
-    except NotImplementedError:
-        pass
+        kwh_pct = res_e["kwh"]
+        for k in ("p10", "p50", "p90"):
+            inr_pct[k] = round(inr_pct[k] + float(res_e["inr"][k]), 2)
 
-    rng = np.random.default_rng(seed)
-    low, mode, high = fix_effectiveness
-    eff = rng.triangular(low, mode, high, size=n)
-    t_samples = rng.uniform(tariff[0], tariff[1], size=n)
-    w_samples = rng.uniform(water_cost[0], water_cost[1], size=n)
-    ev_samples = np.maximum(1.0, rng.normal(events_per_year, max(0.5, events_per_year * 0.15), size=n))
-
-    kwh_arr = kwh_per_event * ev_samples * eff
-    l_arr = l_per_event * ev_samples * eff
-    inr_arr = kwh_arr * t_samples + (l_arr / 1000.0) * w_samples
-    co2_arr = kwh_arr * CO2_KG_PER_KWH
-
-    def _pcts(arr: np.ndarray) -> dict[str, float]:
-        p10, p50, p90 = np.percentile(arr, [10, 50, 90])
-        return {"p10": round(float(p10), 1), "p50": round(float(p50), 1), "p90": round(float(p90), 1)}
+    if l_val > 0.0:
+        res_w = savings_range(
+            {"metric": "water", "actual": l_val, "expected": 0.0, "label": label},
+            n=n,
+            seed=seed,
+        )
+        l_pct = res_w["l"]
+        for k in ("p10", "p50", "p90"):
+            inr_pct[k] = round(inr_pct[k] + float(res_w["inr"][k]), 2)
 
     return {
-        "kwh": _pcts(kwh_arr),
-        "l": _pcts(l_arr),
-        "inr": _pcts(inr_arr),
-        "co2_kg": _pcts(co2_arr),
+        "kwh": kwh_pct,
+        "l": l_pct,
+        "inr": inr_pct,
+        "co2_kg": _co2_pcts(kwh_pct),
+        "kind": "estimated",
     }

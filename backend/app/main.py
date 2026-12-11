@@ -61,7 +61,7 @@ def _real_readings(zone_id: str, metric: str, start: str | None, end: str | None
     if df.empty:
         return []
     scored = _detector().score_frame(df)
-    anom_map = db.get_anomaly_map(zone_id, metric, db_path=DB_PATH)
+    anom_map = db.load_anomaly_map(zone_id, metric, db_path=DB_PATH, out_dir=OUT)
     return [
         {
             "ts": str(r.ts),
@@ -76,7 +76,7 @@ def _real_readings(zone_id: str, metric: str, start: str | None, end: str | None
 
 
 def _real_anomalies(zone_id: str | None, since: str | None) -> list[dict[str, Any]]:
-    rows = db.get_anomalies(zone_id=zone_id, since=since, db_path=DB_PATH)
+    rows = db.load_anomalies(zone_id=zone_id, since=since, db_path=DB_PATH, out_dir=OUT)
     for r in rows:
         if not r.get("explanation"):
             r["explanation"] = recommend.explanation_for(
@@ -87,7 +87,7 @@ def _real_anomalies(zone_id: str | None, since: str | None) -> list[dict[str, An
 
 def _real_summary() -> dict[str, Any]:
     as_of, df = db.get_latest_day_readings(db_path=DB_PATH)
-    anoms = db.get_anomalies(db_path=DB_PATH)
+    anoms = db.load_anomalies(db_path=DB_PATH, out_dir=OUT)
     open_anoms = [a for a in anoms if not a.get("acknowledged")]
     metered_zones = [z for z in db.get_zones(db_path=DB_PATH) if z.get("metrics")]
     if df.empty:
@@ -233,12 +233,12 @@ def anomalies(zone_id: str | None = None, since: str | None = None):
 
 @app.get("/api/recommendations")
 def recs():
-    return real_or_fixture(recommend.recommendations, "recommendations.json", DB_PATH)
+    return real_or_fixture(recommend.recommendations, "recommendations.json", DB_PATH, OUT)
 
 
 @app.get("/api/assumptions")
 def assumptions():
-    return savings.assumptions()
+    return savings.assumptions(out_dir=OUT)
 
 
 @app.get("/api/summary")

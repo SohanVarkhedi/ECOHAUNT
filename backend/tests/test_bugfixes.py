@@ -489,25 +489,29 @@ def test_med2_recommendations_per_event_annualization_and_water_litres(tmp_path:
         db_path=db_file,
     )
 
-    recs = recommend.recommendations(db_path=db_file)
+    recs = recommend.recommendations(db_path=db_file, out_dir=tmp_path)
     lab = next(r for r in recs if r["zone_id"] == "LAB" and r["label"] == "phantom_load")
-    # Total observed excess = 40 kWh; per-event average = 10 kWh * 18 events/yr * ~0.9 ≈ 162 kWh (NOT 4x = ~648 kWh!)
+    # Total observed excess = 40 kWh across 4 occurrences; per-event average = 10 kWh (must match 1-event estimate, NOT 4x!)
     assert lab["observed_excess"]["kwh"] == pytest.approx(40.0, abs=0.1)
-    assert 100.0 <= lab["estimated_annual"]["kwh"]["p50"] <= 230.0, (
-        f"annualized kWh looks inflated by multi-occurrence sum: {lab['estimated_annual']['kwh']}"
-    )
+    from data_engine.analytics.montecarlo import savings_range
+
+    one_event_est = savings_range({"metric": "energy", "actual": 10.0, "expected": 0.0, "label": "phantom_load"}, seed=1)
+    assert lab["estimated_annual"]["kwh"]["p50"] == pytest.approx(one_event_est["kwh"]["p50"], rel=0.15)
 
     wash = next(r for r in recs if r["zone_id"] == "WASH" and r["label"] == "night_leak")
     assert "l" in wash["estimated_annual"], "water recommendation missing 'l' range in estimated_annual"
     assert {"p10", "p50", "p90"} <= set(wash["estimated_annual"]["l"].keys())
-    # Per-event = 500 L * 20 events/yr * ~0.92 ≈ 9,200 L (NOT 2x = ~18,400 L)
-    assert 6000.0 <= wash["estimated_annual"]["l"]["p50"] <= 12500.0
+    one_leak_est = savings_range({"metric": "water", "actual": 500.0, "expected": 0.0, "label": "night_leak"}, seed=2)
+    assert wash["estimated_annual"]["l"]["p50"] == pytest.approx(one_leak_est["l"]["p50"], rel=0.15)
 
 
 def test_med3_empty_db_queries_return_empty_never_fixtures(tmp_path: Path, monkeypatch):
-    """When DB exists, empty query results return [] / empty summary, never unrelated fixture data."""
+    """When DB exists (and no anomalies.json), empty query results return [] / empty summary, never fixtures."""
     db_file = _make_seeded_db(tmp_path)  # zones/devices exist; readings, anomalies, decisions are empty
+    empty_out = tmp_path / "empty_out"
+    empty_out.mkdir()
     monkeypatch.setattr(main, "DB_PATH", db_file)
+    monkeypatch.setattr(main, "OUT", empty_out)
     client = TestClient(main.app)
 
     assert client.get("/api/readings?zone_id=C1A&metric=energy&start=2099-01-01").json() == []
@@ -520,7 +524,7 @@ def test_med3_empty_db_queries_return_empty_never_fixtures(tmp_path: Path, monke
     assert summ["kpis"]["open_alerts"] == 0
     assert summ["priority"] == []
 
-    # When DB file is genuinely missing, fixture fallback still works
+    # When DB file (and anomalies.json) are genuinely missing, fixture fallback still works
     missing_db = tmp_path / "does_not_exist.db"
     monkeypatch.setattr(main, "DB_PATH", missing_db)
     assert len(client.get("/api/anomalies").json()) > 0
@@ -746,6 +750,39 @@ def test_results10_detection_merges_scorecard_and_model_card(tmp_path: Path, mon
     assert body["false_alarms_per_week"] == 0.5
     assert body["scenarios"][0]["precision"] == 0.99
     assert body["per_zone"][0]["cv_rmse"] == 0.12
+
+
+def test_sohan_real_outputs_served_without_fixture_fallback():
+    """Verify live endpoints read Sohan's real data_engine/out/* outputs (anomalies, assumptions, scorecard, montecarlo)."""
+    import json
+
+    out_dir = main.OUT
+    if not (out_dir / "anomalies.json").exists() or not (out_dir / "assumptions.json").exists():
+        pytest.skip("data_engine/out/ artifacts not built yet")
+
+    client = TestClient(main.app)
+
+    real_anoms = json.loads((out_dir / "anomalies.json").read_text(encoding="utf-8"))
+    got_anoms = client.get("/api/anomalies").json()
+    assert len(got_anoms) == len(real_anoms) > 10
+
+    real_assump = json.loads((out_dir / "assumptions.json").read_text(encoding="utf-8"))
+    got_assump = client.get("/api/assumptions").json()
+    assert got_assump == real_assump
+
+    got_recs = client.get("/api/recommendations").json()
+    assert len(got_recs) > 0
+    assert all(r["estimated_annual"]["kind"] == "estimated" for r in got_recs)
+
+    real_mc = json.loads((out_dir / "montecarlo.json").read_text(encoding="utf-8"))
+    assert client.get("/api/analytics/montecarlo").json() == real_mc
+
+    real_sc = json.loads((out_dir / "scorecard.json").read_text(encoding="utf-8"))
+    assert client.get("/api/analytics/scorecard").json() == real_sc
+
+    got_summ = client.get("/api/summary").json()
+    assert got_summ["kpis"]["open_alerts"] == len(real_anoms)
+
 
 
 

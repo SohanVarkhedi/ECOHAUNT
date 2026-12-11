@@ -224,7 +224,8 @@ def test_live_db_endpoints_match_golden_fixtures(tmp_path, monkeypatch):
 def test_savings_and_recommend_unit():
     a = savings.assumptions()
     assert any(item["key"] == "tariff" for item in a)
-    est = savings.estimate_annual_savings(10.0, 0.0, 20.0, seed=1)
+    est = savings.estimate_annual_savings(10.0, 0.0, label="phantom_load", seed=1)
     assert est["inr"]["p10"] <= est["inr"]["p50"] <= est["inr"]["p90"]
+    assert est["kind"] == "estimated"
     exp = recommend.explanation_for("LAB", "energy", 4.1, 0.3, "phantom_load", "20:15")
     assert "Computer lab" in exp and "4.10 kWh" in exp

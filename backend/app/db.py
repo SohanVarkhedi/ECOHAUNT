@@ -5,13 +5,14 @@ NEVER read the ground_truth table in this module.
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
-from .config import DB_PATH
+from .config import DB_PATH, OUT
 
 
 def _connect(db_path: Path = DB_PATH) -> sqlite3.Connection:
@@ -264,6 +265,59 @@ def get_latest_day_readings(db_path: Path = DB_PATH) -> tuple[str, pd.DataFrame]
             params=[f"{day_prefix}%"],
         )
     return max_ts, df
+
+
+def load_anomalies(
+    zone_id: str | None = None,
+    since: str | None = None,
+    db_path: Path | None = None,
+    out_dir: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Load anomalies from SQLite anomalies table if populated, else data_engine/out/anomalies.json.
+
+    Raises FileNotFoundError only when neither DB nor anomalies.json exists.
+    """
+    path = db_path or DB_PATH
+    out = out_dir or OUT
+    json_path = out / "anomalies.json"
+
+    db_exists = Path(path).exists()
+    if db_exists:
+        rows = get_anomalies(zone_id=zone_id, since=since, db_path=path)
+        if rows:
+            return rows
+        # If the anomalies table itself has any rows (just none matching this filter), return [].
+        with _connect(path) as con:
+            total = con.execute("SELECT COUNT(*) FROM anomalies").fetchone()[0]
+        if total > 0:
+            return []
+
+    if json_path.exists():
+        rows = json.loads(json_path.read_text(encoding="utf-8"))
+        if zone_id:
+            rows = [r for r in rows if r.get("zone_id") == zone_id]
+        if since:
+            rows = [r for r in rows if str(r.get("ts", "")) >= since]
+        rows.sort(key=lambda r: (str(r.get("ts", "")), str(r.get("anomaly_id", ""))), reverse=True)
+        return rows
+
+    if db_exists:
+        return []
+    raise FileNotFoundError(f"neither {path} nor {json_path} exists")
+
+
+def load_anomaly_map(
+    zone_id: str,
+    metric: str,
+    db_path: Path | None = None,
+    out_dir: Path | None = None,
+) -> dict[str, str]:
+    """Return {ts: anomaly_id} from DB anomalies table or data_engine/out/anomalies.json."""
+    try:
+        rows = load_anomalies(zone_id=zone_id, db_path=db_path, out_dir=out_dir)
+    except FileNotFoundError:
+        return {}
+    return {str(r["ts"]): str(r["anomaly_id"]) for r in rows if r.get("metric") == metric}
 
 
 def get_warden_savings_total(db_path: Path = DB_PATH) -> float:

@@ -1,7 +1,7 @@
 # ECOHAUNT Backend Guide (for Frontend / Dashboard)
 
 Owner: **Siddharth** (`backend/`).  
-Contract reference: `contracts/CONTRACTS.md` (v1.4). Fixtures: `contracts/fixtures/`.
+Contract reference: `contracts/CONTRACTS.md` (v1.5). Fixtures: `contracts/fixtures/`.
 
 Everything runs locally on one machine at `http://localhost:8000` (single unified dashboard: Night Warden game built in + Facilities Console + Results & Analysis section; no internet needed at runtime).
 
@@ -29,9 +29,10 @@ python -m venv .venv
 # 2. Train anomaly detector -> data_engine/out/models/
 .\.venv\Scripts\python -m data_engine.models.train
 
-# 3. (Optional once Sohan merges Step 4/5) Run evaluation, Monte Carlo, and RL ghost warden:
+# 3. Run evaluation, Monte Carlo, 24h forecast, and RL ghost warden:
 .\.venv\Scripts\python -m data_engine.analytics.evaluate
 .\.venv\Scripts\python -m data_engine.analytics.montecarlo
+.\.venv\Scripts\python -m data_engine.analytics.forecast
 .\.venv\Scripts\python -m data_engine.analytics.rl_agent
 
 # 4. Start FastAPI + WebSockets + static frontend/
@@ -254,6 +255,28 @@ Base URL: `http://localhost:8000` (same-origin via `frontend/js/net.js`).
   ],
   "per_zone": [
     {"zone_id": "LAB", "metric": "energy", "cv_rmse": 0.18, "nmbe": -0.02, "r2": 0.91, "passes_g14": true}
+  ]
+}
+```
+
+### `GET /api/forecast?zone_id=&metric=` *(Contract v1.5)*
+- **Feeds:** Forecast chart: expected line + P10-P90 shaded band per zone (next 24 hours, 96 × 15-min steps per metered zone × metric; both `zone_id` and `metric` filters are optional)
+- **Example response:**
+```json
+{
+  "as_of": "2026-11-29T23:45",
+  "horizon_hours": 24,
+  "basis": "GBR baseline (models.baseline); schedule/occupancy/outdoor_temp_c = each zone's historical average at the forecasted day_type/hour/minute; P10-P90 band = validation-week (weeks 7-8) residual quantiles per zone x metric x active, added to the point forecast.",
+  "zones": [
+    {
+      "zone_id": "LAB",
+      "metric": "energy",
+      "unit": "kWh",
+      "points": [
+        {"ts": "2026-11-30T09:00", "expected": 2.493, "p10": 2.228, "p90": 2.788}
+      ],
+      "total": {"expected": 94.96, "p10": 82.69, "p90": 105.62}
+    }
   ]
 }
 ```

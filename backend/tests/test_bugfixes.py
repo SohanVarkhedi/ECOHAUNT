@@ -994,6 +994,61 @@ def test_finished_sessions_recorded_and_reset_demo(tmp_path: Path, monkeypatch):
     assert client.get("/api/leaderboard?night_id=level1").json() == []
 
 
+def test_forecast_endpoint_live_filters_and_fixture_fallback(tmp_path: Path, monkeypatch):
+    """GET /api/forecast serves data_engine/out/forecast.json with zone_id/metric filters and fixture fallback."""
+    import json
+
+    client = TestClient(main.app)
+
+    # 1. Live file check (when data_engine/out/forecast.json is built)
+    live_path = main.OUT / "forecast.json"
+    if live_path.exists():
+        real_doc = json.loads(live_path.read_text(encoding="utf-8"))
+        fx_doc = json.loads((FIXTURES / "forecast.json").read_text(encoding="utf-8"))
+        got_all = client.get("/api/forecast").json()
+        assert got_all == real_doc
+        assert got_all != fx_doc
+        assert got_all["horizon_hours"] == 24
+        assert len(got_all["zones"]) == 10
+        assert all(len(z["points"]) == 96 for z in got_all["zones"])
+
+        # Filter by zone_id
+        got_wash = client.get("/api/forecast?zone_id=WASH").json()
+        assert {z["zone_id"] for z in got_wash["zones"]} == {"WASH"}
+        assert {z["metric"] for z in got_wash["zones"]} == {"energy", "water"}
+
+        # Filter by metric
+        got_water = client.get("/api/forecast?metric=water").json()
+        assert len(got_water["zones"]) == 3
+        assert all(z["metric"] == "water" and z["unit"] == "L" for z in got_water["zones"])
+
+        # Filter by both zone_id and metric
+        got_lab_e = client.get("/api/forecast?zone_id=LAB&metric=energy").json()
+        assert len(got_lab_e["zones"]) == 1
+        assert got_lab_e["zones"][0]["zone_id"] == "LAB"
+        assert got_lab_e["zones"][0]["metric"] == "energy"
+        assert got_lab_e["zones"][0]["unit"] == "kWh"
+        assert len(got_lab_e["zones"][0]["points"]) == 96
+
+        # Empty filter match returns empty zones list (no fixture fallback)
+        got_none = client.get("/api/forecast?zone_id=LAB&metric=water").json()
+        assert got_none["zones"] == []
+        assert got_none["as_of"] == real_doc["as_of"]
+
+    # 2. Missing forecast.json -> falls back to contracts/fixtures/forecast.json (and still filters)
+    empty_out = tmp_path / "out"
+    empty_out.mkdir()
+    monkeypatch.setattr(main, "OUT", empty_out)
+    fx_doc = json.loads((FIXTURES / "forecast.json").read_text(encoding="utf-8"))
+    got_fb = client.get("/api/forecast").json()
+    assert got_fb == fx_doc
+    got_fb_lab = client.get("/api/forecast?zone_id=LAB&metric=energy").json()
+    assert len(got_fb_lab["zones"]) == 1
+    assert got_fb_lab["zones"][0]["zone_id"] == "LAB"
+    got_fb_empty = client.get("/api/forecast?zone_id=NOPE").json()
+    assert got_fb_empty["zones"] == []
+
+
 
 
 

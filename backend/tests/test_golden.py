@@ -61,6 +61,7 @@ ENDPOINTS = {
     "/api/join": "join.json", "/api/model-card": "model_card.json",
     "/api/results/comparison?night_id=level1": "results_comparison.json",
     "/api/results/detection": "results_detection.json",
+    "/api/forecast": "forecast.json",
 }
 
 

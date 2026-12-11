@@ -315,6 +315,22 @@ def results_detection():
     return results.build_detection(out_dir=OUT)
 
 
+@app.get("/api/forecast")
+def forecast(zone_id: str | None = None, metric: str | None = None):
+    doc = real_or_fixture(_out, "forecast.json", "forecast.json")
+    zones_list = doc.get("zones", [])
+    if zone_id:
+        zones_list = [z for z in zones_list if z.get("zone_id") == zone_id]
+    if metric:
+        zones_list = [z for z in zones_list if z.get("metric") == metric]
+    return {
+        "as_of": doc.get("as_of"),
+        "horizon_hours": doc.get("horizon_hours"),
+        "basis": doc.get("basis"),
+        "zones": zones_list,
+    }
+
+
 @app.post("/api/admin/reset")
 def admin_reset(request: Request):
     host = request.client.host if request.client else ""

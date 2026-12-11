@@ -10,17 +10,17 @@ echo   ECOHAUNT — Offline Demo Launcher
 echo ============================================================
 
 if not exist "%VENV_PY%" (
-    echo [1/6] Creating virtual environment .venv...
+    echo [1/7] Creating virtual environment .venv...
     python -m venv .venv
     if errorlevel 1 (
         echo ERROR: Failed to create .venv. Make sure Python 3.12+ is on PATH.
         exit /b 1
     )
     if exist "wheels\" (
-        echo [1/6] Installing dependencies offline from wheels\...
+        echo [1/7] Installing dependencies offline from wheels\...
         "%VENV_PY%" -m pip install --no-index --find-links wheels -r requirements.txt
     ) else (
-        echo [1/6] wheels\ not found; installing from requirements.txt...
+        echo [1/7] wheels\ not found; installing from requirements.txt...
         "%VENV_PY%" -m pip install -r requirements.txt
     )
     if errorlevel 1 (
@@ -28,46 +28,54 @@ if not exist "%VENV_PY%" (
         exit /b 1
     )
 ) else (
-    echo [1/6] .venv ready.
+    echo [1/7] .venv ready.
 )
 
 if not exist "data_engine\out\greencampus.db" (
-    echo [2/6] Building school database ^(data_engine\out\greencampus.db^)...
+    echo [2/7] Building school database ^(data_engine\out\greencampus.db^)...
     "%VENV_PY%" -m data_engine.build
     if errorlevel 1 exit /b 1
 ) else (
-    echo [2/6] Database ready.
+    echo [2/7] Database ready.
 )
 
 if not exist "data_engine\out\models\model_card.json" (
-    echo [3/6] Training detector models...
+    echo [3/7] Training detector models...
     "%VENV_PY%" -m data_engine.models.train
     if errorlevel 1 exit /b 1
 ) else (
-    echo [3/6] Trained models ready.
+    echo [3/7] Trained models ready.
 )
 
 if not exist "data_engine\out\scorecard.json" (
-    echo [4/6] Running detector evaluation...
+    echo [4/7] Running detector evaluation...
     "%VENV_PY%" -m data_engine.analytics.evaluate
     if errorlevel 1 exit /b 1
 ) else (
-    echo [4/6] Evaluation scorecard ready.
+    echo [4/7] Evaluation scorecard ready.
 )
 
 if not exist "data_engine\out\montecarlo.json" (
-    echo [5/6] Running Monte Carlo simulation...
+    echo [5/7] Running Monte Carlo simulation...
     "%VENV_PY%" -m data_engine.analytics.montecarlo
     if errorlevel 1 exit /b 1
 ) else (
-    echo [5/6] Monte Carlo outputs ready.
+    echo [5/7] Monte Carlo outputs ready.
+)
+
+if not exist "data_engine\out\forecast.json" (
+    echo [6/7] Generating 24h forecast ^(data_engine\out\forecast.json^)...
+    "%VENV_PY%" -m data_engine.analytics.forecast
+    if errorlevel 1 exit /b 1
+) else (
+    echo [6/7] Forecast ready.
 )
 
 if not exist "data_engine\out\rl.json" (
-    echo [6/6] Running RL ghost warden ^(optional^)...
+    echo [7/7] Running RL ghost warden ^(optional^)...
     "%VENV_PY%" -m data_engine.analytics.rl_agent
 ) else (
-    echo [6/6] RL ghost warden ready.
+    echo [7/7] RL ghost warden ready.
 )
 
 echo.

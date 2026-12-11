@@ -38,6 +38,8 @@ GET_ENDPOINTS: list[tuple[str, int]] = [
     ("/api/leaderboard", 200),
     ("/api/results/comparison?night_id=level1", 200),
     ("/api/results/detection", 200),
+    ("/api/forecast", 200),
+    ("/api/forecast?zone_id=LAB&metric=energy", 200),
 ]
 
 

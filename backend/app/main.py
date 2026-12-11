@@ -9,7 +9,7 @@ import os
 import socket
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
 from data_engine.models.detector import Detector
@@ -313,6 +313,21 @@ def results_comparison(night_id: str = "level1"):
 @app.get("/api/results/detection")
 def results_detection():
     return results.build_detection(out_dir=OUT)
+
+
+@app.post("/api/admin/reset")
+def admin_reset(request: Request):
+    host = request.client.host if request.client else ""
+    if host not in {"127.0.0.1", "::1"}:
+        raise HTTPException(status_code=403, detail="admin reset allowed from 127.0.0.1 only")
+    sessions_cleared = len(sessions.SESSIONS)
+    sessions.SESSIONS.clear()
+    decisions_deleted = db.clear_decisions(db_path=DB_PATH)
+    return {
+        "ok": True,
+        "sessions_cleared": sessions_cleared,
+        "decisions_deleted": decisions_deleted,
+    }
 
 
 @app.post("/api/sessions")

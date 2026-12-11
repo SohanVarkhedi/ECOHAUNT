@@ -862,7 +862,26 @@ def test_rl_and_ghost_prewired_live_and_fixture_fallback(tmp_path: Path, monkeyp
 
 def test_finished_sessions_recorded_and_reset_demo(tmp_path: Path, monkeypatch):
     """Finished rookie/assisted sessions record full plays in decisions; reset_demo clears them back to simulated."""
+    import asyncio
+    import httpx
     from backend.scripts.reset_demo import reset_demo
+
+    class _NoopStream:
+        def update(self, zone_id, metric, value, ctx):
+            return {
+                "expected": 0.1,
+                "residual": 0.0,
+                "robust_z": 0.0,
+                "iforest": False,
+                "flag": False,
+                "new_alert": False,
+                "confidence": None,
+                "label": None,
+            }
+
+    class _FastDet:
+        def stream(self):
+            return _NoopStream()
 
     db_file = _make_seeded_db(tmp_path)
     out_dir = tmp_path / "out"
@@ -878,14 +897,14 @@ def test_finished_sessions_recorded_and_reset_demo(tmp_path: Path, monkeypatch):
     assert comp0["assisted"]["source"] == "simulated"
 
     # 1. Play a full rookie session (misses E1, leaves E2 genuine alone) -> finishes with dawn report
-    sr = Session(load_night("level1"), mode="rookie", player="RookieP")
+    sr = Session(load_night("level1"), mode="rookie", player="RookieP", detector=_FastDet())
     for _ in range(55):
         msgs = sr.tick()
         if any(m["type"] == "report" for m in msgs):
             break
 
     # 2. Play a full assisted session (fixes E1, leaves E2 genuine alone) -> finishes with dawn report
-    sa = Session(load_night("level1"), mode="assisted", player="AssistedP")
+    sa = Session(load_night("level1"), mode="assisted", player="AssistedP", detector=_FastDet())
     acted = False
     for _ in range(55):
         msgs = sa.tick()
@@ -908,9 +927,21 @@ def test_finished_sessions_recorded_and_reset_demo(tmp_path: Path, monkeypatch):
     lb = client.get("/api/leaderboard?night_id=level1").json()
     assert len(lb) == 2
 
-    # reset_demo clears decisions + active sessions cleanly
+    # POST /api/admin/reset rejects non-127.0.0.1 requests with 403 (including default TestClient host "testclient")
+    assert client.post("/api/admin/reset").status_code == 403
+
+    # POST /api/admin/reset accepts 127.0.0.1 and clears BOTH in-memory SESSIONS and decisions
     main.sessions.SESSIONS["S-temp"] = sa
-    stats = reset_demo(db_path=db_file)
+
+    async def _post_local_reset():
+        transport_local = httpx.ASGITransport(app=main.app, client=("127.0.0.1", 54321))
+        async with httpx.AsyncClient(transport=transport_local, base_url="http://127.0.0.1") as ac:
+            return await ac.post("/api/admin/reset")
+
+    r_reset = asyncio.run(_post_local_reset())
+    assert r_reset.status_code == 200
+    stats = r_reset.json()
+    assert stats["ok"] is True
     assert stats["sessions_cleared"] >= 1
     assert stats["decisions_deleted"] >= 4
     assert main.sessions.SESSIONS == {}
@@ -918,6 +949,30 @@ def test_finished_sessions_recorded_and_reset_demo(tmp_path: Path, monkeypatch):
     comp2 = {e["key"]: e for e in client.get("/api/results/comparison?night_id=level1").json()["entries"]}
     assert comp2["rookie"]["source"] == "simulated"
     assert comp2["assisted"]["source"] == "simulated"
+
+    # reset_demo() falls back to DB-only when server is unreachable
+    db.insert_decision(
+        {
+            "session_id": "S-offline",
+            "player": "OfflineP",
+            "mode": "assisted",
+            "night_id": "level1",
+            "clock": "20:00",
+            "zone_id": "C1B",
+            "device_id": "C1B-LIGHT-1",
+            "action": "switch_off",
+            "result": "fixed_right",
+            "points": 1.0,
+            "kwh_saved": 6.0,
+            "l_saved": 0.0,
+            "inr_saved": 43.8,
+        },
+        db_path=db_file,
+    )
+    fb = reset_demo(db_path=db_file, server_url="http://127.0.0.1:1/api/admin/reset", timeout=0.5)
+    assert fb["mode"] == "db_only"
+    assert fb["decisions_deleted"] == 1
+    assert client.get("/api/leaderboard?night_id=level1").json() == []
 
 
 

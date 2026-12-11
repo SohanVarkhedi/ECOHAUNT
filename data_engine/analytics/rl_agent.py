@@ -317,8 +317,10 @@ def run() -> None:
     }
     (OUT / f"ghost_{night_id}.json").write_text(json.dumps(ghost_doc, indent=2))
 
-    print(f"rl: {trained['episodes']} episodes; baselines: "
-          + ", ".join(f"{b['policy']}={b['avg_reward']}" for b in ev["baselines"]))
+    print(f"rl: {trained['episodes']} episodes")
+    for b in ev["baselines"]:
+        print(f"  {b['policy']}: avg_reward={b['avg_reward']} avg_inr_saved={b['avg_inr_saved']} "
+              f"avg_points={b['avg_points']} (held-out seeds {EVAL_SEEDS.start}-{EVAL_SEEDS.stop - 1})")
     print(f"ghost_{night_id}: points={ghost['points']} inr_saved={ghost['inr_saved']}")
 
 

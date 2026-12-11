@@ -527,6 +527,41 @@ def test_med3_empty_db_queries_return_empty_never_fixtures(tmp_path: Path, monke
     assert len(client.get("/api/leaderboard").json()) > 0
 
 
+def test_med4_console_feed_actual_delta_kw_and_post_action_zone_update():
+    """Console feed reports actual kW switched off; zone_update reports post-action energy_kwh."""
+    client = TestClient(main.app)
+    sid = client.post("/api/sessions", json={"level_id": "level1", "mode": "assisted", "player": "W"}).json()["session_id"]
+    sess = main.sessions.SESSIONS[sid]
+    # Advance session to 19:30 (step 6), when C1B-LIGHT-1 (0.36 kW) + C1B-FAN-1 (0.30 kW) = 0.66 kW are ON
+    for _ in range(7):
+        sess.tick()
+    assert sess._last_zone_state["C1B"]["energy_kwh"] > 0.1
+
+    with client.websocket_connect("/ws/console") as cws:
+        with client.websocket_connect(f"/ws/session/{sid}") as sws:
+            sws.receive_json()  # initial tick
+            sws.send_json({"type": "action", "device_id": "C1B-LIGHT-1", "action": "switch_off"})
+            # Wait for outcome on session WS
+            for _ in range(3):
+                m = sws.receive_json()
+                if m["type"] == "outcome":
+                    break
+            feed = cws.receive_json()
+            zupd = cws.receive_json()
+
+    assert feed["type"] == "feed"
+    assert feed["zone_id"] == "C1B"
+    # C1B-LIGHT-1 (0.36 kW) + C1B-FAN-1 (0.30 kW) switched off -> delta_kw == -0.66 (NOT -kwh_saved/4.0!)
+    assert feed["delta_kw"] == pytest.approx(-0.66, abs=0.01)
+
+    assert zupd["type"] == "zone_update"
+    assert zupd["zone_id"] == "C1B"
+    # Post-action: both C1B devices are now off -> energy_kwh == 0.0 (not stale pre-action ~0.165!)
+    assert zupd["energy_kwh"] == 0.0
+    assert zupd["status"] == "normal"
+
+
+
 
 
 

@@ -324,7 +324,7 @@ async def ws_session(ws: WebSocket, session_id: str):
             if t == "action":
                 o = s.act(msg["device_id"], msg["action"])
                 await ws.send_json(o)
-                delta_kw = -round(o.get("kwh_saved", 0.0) / 4.0, 2) if o.get("kwh_saved", 0.0) > 0 else 0.0
+                delta_kw = float(getattr(s, "last_delta_kw", 0.0))
                 await broadcast(
                     {
                         "type": "feed",

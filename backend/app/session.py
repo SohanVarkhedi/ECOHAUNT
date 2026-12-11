@@ -14,6 +14,7 @@ import uuid
 from typing import Any
 
 from data_engine.models.detector import Detector
+from data_engine.physics import STEP_HOURS, STEP_MINUTES
 
 from . import db
 from .config import OUT
@@ -37,6 +38,7 @@ class MockSession:
         self.night, self.mode, self.player = night, mode, player
         self.step = 0
         self.paused = False
+        self.last_delta_kw: float = 0.0
 
     def clock(self) -> str:
         m = (18 * 60 + self.step * 15) % (24 * 60)
@@ -97,6 +99,7 @@ class Session:
         self._alert_seq = 0
         self._active_alerts: dict[tuple[str, str], str] = {}  # (zone_id, metric) -> alert_id
         self._last_zone_state: dict[str, dict[str, Any]] = {}
+        self.last_delta_kw: float = 0.0
 
         zones_cfg = _load_school_config()
         self._zone_metrics: dict[str, list[str]] = {
@@ -286,10 +289,25 @@ class Session:
         return msgs
 
     def act(self, device_id: str, action: str) -> dict[str, Any]:
+        kw_before_all = sum(d["kw"] for d in self.world.devices() if d["on"])
         outcome = self.world.apply_action(device_id, action)
         outcome["type"] = "outcome"
+        zid = outcome["zone_id"]
+        devs_after = self.world.devices()
+        kw_after_all = sum(d["kw"] for d in devs_after if d["on"])
+        self.last_delta_kw = round(kw_after_all - kw_before_all, 3)
+
+        # Update cached zone state with post-action meter values so zone_update reflects the fix
+        zone_devs_after = [d for d in devs_after if d["zone_id"] == zid and d["on"]]
+        post_energy_kwh = round(sum(d["kw"] for d in zone_devs_after) * STEP_HOURS, 4)
+        post_water_l = round(sum(d["flow_lpm"] for d in zone_devs_after) * STEP_MINUTES, 2)
+        z_state = dict(self._last_zone_state.get(zid) or {"zone_id": zid, "expected_kwh": 0.0})
+        z_state["energy_kwh"] = post_energy_kwh
+        if "water" in self._zone_metrics.get(zid, []):
+            z_state["water_l"] = post_water_l
+        self._last_zone_state[zid] = z_state
+
         if outcome["result"] in ("fixed_right", "partial_fix") and action != "leave_on":
-            zid = outcome["zone_id"]
             if outcome.get("kwh_saved", 0.0) > 0 or outcome.get("l_saved", 0.0) == 0:
                 self._active_alerts.pop((zid, "energy"), None)
             if outcome.get("l_saved", 0.0) > 0:

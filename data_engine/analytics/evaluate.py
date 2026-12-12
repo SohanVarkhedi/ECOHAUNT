@@ -180,6 +180,18 @@ def _false_alarms(scored: pd.DataFrame, gt: pd.DataFrame) -> pd.DataFrame:
     return flagged[~flagged_idx.isin(gt_idx)]
 
 
+def _genuine_high_use(scored: pd.DataFrame, gt: pd.DataFrame) -> tuple[int, int]:
+    """Ground truth's "genuine" rows (simulate.py's genuine night-script events: legitimate
+    high use, no fault planted) that got wrongly marked confidence "high" -- the false-positive
+    rate of the Isolation Forest upgrade, not the detector's recall. (genuine_high, genuine_total)."""
+    g = gt[gt["scenario"] == "genuine"]
+    if g.empty:
+        return 0, 0
+    idx = pd.MultiIndex.from_frame(g[["ts", "zone_id", "metric"]])
+    matched = scored.set_index(["ts", "zone_id", "metric"]).reindex(idx)
+    return int((matched["confidence"] == "high").sum()), int(len(g))
+
+
 def _fit_median_robust(valid: pd.DataFrame, baseline_data: dict) -> list:
     v = valid.copy()
     v["expected"] = baseline.predict(v, baseline_data)
@@ -244,10 +256,11 @@ def run() -> None:
 
     gt_idx = pd.MultiIndex.from_frame(gt[["ts", "zone_id", "metric"]])
     flagged_all_rows = scored[scored["flag"]]
-    genuine = flagged_all_rows[pd.MultiIndex.from_frame(
+    confirmed = flagged_all_rows[pd.MultiIndex.from_frame(
         flagged_all_rows[["ts", "zone_id", "metric"]]).isin(gt_idx)]
-    genuine_total = int(len(genuine))
-    genuine_high = int((genuine["confidence"] == "high").sum())
+    confirmed_total = int(len(confirmed))
+    confirmed_high = int((confirmed["confidence"] == "high").sum())
+    genuine_high, genuine_total = _genuine_high_use(scored, gt)
 
     cusum_path = MODELS / "cusum_stats.json"
     cusum_stats = cusum.load(MODELS) if cusum_path.exists() else {}
@@ -258,6 +271,11 @@ def run() -> None:
         "scenarios": scenarios,
         "false_alarms_per_week": false_alarms_per_week,
         "false_alarms_per_zone": false_alarms_per_zone,
+        # confirmed_*: real fault alerts Isolation Forest confirmed as high confidence.
+        # genuine_*: genuine (non-fault) high-use ground truth events wrongly marked high
+        # confidence -- the Isolation Forest upgrade's false-positive rate, ideally 0.
+        "confirmed_high": confirmed_high,
+        "confirmed_total": confirmed_total,
         "genuine_high": genuine_high,
         "genuine_total": genuine_total,
         # extra keys for Siddharth's /api/results/detection (CONTRACTS.md v1.2), so this one file

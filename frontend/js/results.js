@@ -205,6 +205,10 @@
     const no = '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
     $('#tests').innerHTML = '<thead><tr><th>Scenario</th><th>Planted in</th><th>Detected</th><th class="num">Recall</th><th class="num">Precision</th><th class="num">First flag</th><th>Method</th></tr></thead><tbody>' +
       sc.scenarios.map((s) => `<tr><td>${GC.LABELS[s.scenario]?.name || s.scenario}</td><td style="color:var(--chalk-2)">${where[s.scenario] || '–'}</td><td>${(s.recall || 0) > 0 ? `<span class="status good">${ok}Yes</span>` : `<span class="status bad">${no}No</span>`}</td><td class="num">${bar(s.recall)}</td><td class="num">${bar(s.precision)}</td><td class="num">${s.delay != null ? GC.fmt.num(s.delay * 15) + ' min' : '–'}</td><td style="color:var(--chalk-2);font-size:14px">${s.scenario === 'drift' ? 'CUSUM' : 'Robust z' + ((s.iforest || 0) > 0 ? ' + Isolation Forest' : '')}</td></tr>`).join('') + '</tbody>';
+    const gh = sc.genuine_high, gt = sc.genuine_total;
+    $('#t-genuine').textContent = gh != null && gt != null
+      ? `Genuine high-use events wrongly marked high confidence: ${GC.fmt.num(gh)} of ${GC.fmt.num(gt)}`
+      : '–';
   }
 
   /* ---------------- evidence ---------------- */

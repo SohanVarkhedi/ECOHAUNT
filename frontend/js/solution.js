@@ -82,8 +82,8 @@
     $('#lc-expected').textContent = pe != null ? `${GC.fmt.num(pe, 2)} ${g.unit}` : '–';
     $('#lc-z').textContent = g && g.robust_z != null ? GC.fmt.num(g.robust_z, 1) : '–';
     $('#lc-zline').textContent = data.mc?.z_threshold != null ? GC.fmt.num(data.mc.z_threshold, 1) : '3.5';
-    const gh = data.sc?.genuine_high, gt = data.sc?.genuine_total;
-    $('#lc-genuine').textContent = gh != null && gt != null ? `${GC.fmt.num(gh)} of ${GC.fmt.num(gt)} genuine alerts` : '–';
+    const ch = data.sc?.confirmed_high, ct = data.sc?.confirmed_total;
+    $('#lc-confirmed').textContent = ch != null && ct != null ? `${GC.fmt.num(ch)} of ${GC.fmt.num(ct)} genuine alerts` : '–';
   }
 
   /* ------------------------------------------------------------ drawing */

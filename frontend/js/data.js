@@ -128,8 +128,13 @@
         zone_id: dt.zone_id, metric: dt.metric, k: num(dt.k), h: num(dt.h),
         days: arr(dt.days).map((x) => ({ date: x.date, z: num(x.daily_residual_z), s: num(x.S), alarm: !!x.alarm })),
       } : null;
-      return { scenarios: sc, ablation: ab, false_alarms_per_week: num(d.false_alarms_per_week), genuine_high: num(pick(d, 'genuine_high', 'genuine_high_count')), genuine_total: num(pick(d, 'genuine_total')), drift_trace: driftTrace };
-    }, { scenarios: [], ablation: [], false_alarms_per_week: null, genuine_high: null, genuine_total: null, drift_trace: null }),
+      return {
+        scenarios: sc, ablation: ab, false_alarms_per_week: num(d.false_alarms_per_week),
+        confirmed_high: num(pick(d, 'confirmed_high', 'genuine_high_count')), confirmed_total: num(pick(d, 'confirmed_total')),
+        genuine_high: num(d.genuine_high), genuine_total: num(d.genuine_total),
+        drift_trace: driftTrace,
+      };
+    }, { scenarios: [], ablation: [], false_alarms_per_week: null, confirmed_high: null, confirmed_total: null, genuine_high: null, genuine_total: null, drift_trace: null }),
 
     montecarlo: () => load('/api/analytics/montecarlo', (d) => {
       const pol = arr(d.policies).map((p) => {

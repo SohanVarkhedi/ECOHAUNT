@@ -1,13 +1,51 @@
-"""Results dashboard builders: night comparison and merged detection accuracy. Owner: Siddharth."""
+"""Results dashboard builders: night comparison, merged detection accuracy, and Monte Carlo. Owner: Siddharth."""
 from __future__ import annotations
 
+import copy
 import json
+import random
 from pathlib import Path
 from typing import Any
+
+from data_engine import ARTIFACTS
+from data_engine.analytics import rl_agent
+from data_engine.models.detector import Detector
 
 from . import db, savings
 from .fixtures import fixture
 from .game.world import World, load_night, random_night
+
+_DETECTOR_CACHE: Detector | None = None
+_QTABLE_CACHE: dict[str, dict[Any, Any]] = {}
+_COMPARISON_CACHE: dict[tuple[str, str], dict[str, Any]] = {}
+
+
+def clear_comparison_cache() -> None:
+    """Clear cached headless comparison runs (useful for tests)."""
+    _COMPARISON_CACHE.clear()
+
+
+def _detector() -> Detector:
+    global _DETECTOR_CACHE
+    if _DETECTOR_CACHE is None:
+        _DETECTOR_CACHE = Detector.load()
+    return _DETECTOR_CACHE
+
+
+def _resolve_qtable_path(out_dir: Path) -> Path | None:
+    for cand in (out_dir / "rl_qtable.json", ARTIFACTS / "rl_qtable.json"):
+        if cand.exists():
+            return cand
+    return None
+
+
+def _load_qtable(path: Path | None) -> dict[Any, Any] | None:
+    if path is None or not path.exists():
+        return None
+    key = str(path.resolve())
+    if key not in _QTABLE_CACHE:
+        _QTABLE_CACHE[key] = rl_agent.load_qtable(path)
+    return _QTABLE_CACHE[key]
 
 
 def _load_night_by_id(night_id: str) -> dict[str, Any]:
@@ -16,44 +54,55 @@ def _load_night_by_id(night_id: str) -> dict[str, Any]:
     return load_night(night_id)
 
 
-def _simulate_policy(night: dict[str, Any], policy: str) -> dict[str, Any]:
-    """Run a deterministic headless World play for missing rookie, assisted, or ai_warden entries."""
+def _run_policy_on_night(
+    night: dict[str, Any],
+    det: Detector,
+    Q: dict[Any, Any] | None,
+    policy: str,
+    seed: int,
+    exp_map: dict[tuple[str, str, int], float],
+    base_map: dict[tuple[str, str, int], tuple[str | None, str | None]],
+) -> dict[str, Any]:
+    """Run Sohan's exact rl_agent policy ('random', 'greedy', or 'q') headlessly on the real World."""
     w = World(night)
-    faults = [e for e in w._events if e["scenario"] != "genuine"]
-    acted: set[str] = set()
-    cur_zone = "CABIN"
+    obs = rl_agent._ZoneObserver.__new__(rl_agent._ZoneObserver)
+    obs.det = det
+    obs.stream = det.stream()
+    obs.expected = exp_map
+    obs.base = base_map
+    obs.mitigated = set()
+    obs.confidence = {z: None for z in rl_agent.METER_ZONES}
+    obs.label = {z: None for z in rl_agent.METER_ZONES}
+    obs.metric = {z: None for z in rl_agent.METER_ZONES}
 
-    # Precompute target step per fault according to policy
-    target_step: dict[str, int] = {}
-    for ev in sorted(faults, key=lambda e: e["_start_step"]):
-        span = max(1, ev["_end_step"] - ev["_start_step"])
-        walk = w.distance(cur_zone, ev["zone_id"])
-        if policy == "rookie":
-            delay = max(4, span // 2)
-        elif policy == "assisted":
-            delay = min(max(2, walk + 1), max(1, span - 1))
-        else:  # ai_warden
-            delay = min(max(1, walk), max(1, span - 1))
-        target_step[ev["event_id"]] = min(ev["_end_step"] - 1, ev["_start_step"] + delay)
-        cur_zone = ev["zone_id"]
-
+    warden_zone = "CABIN"
+    rng = random.Random(seed)
     while True:
         try:
             t = w.step()
         except StopIteration:
             break
         step = t["step"]
-        for ev in faults:
-            eid = ev["event_id"]
-            if eid in acted:
-                continue
-            if step == target_step[eid] and ev["device_ids"]:
-                if policy == "rookie" and ev.get("ok_actions"):
-                    action = ev["ok_actions"][0]
-                else:
-                    action = ev["best_action"]
-                w.apply_action(ev["device_ids"][0], action)
-                acted.add(eid)
+        obs.observe(t)
+
+        if policy == "random":
+            action = rng.choice(rl_agent.ACTIONS)
+        elif policy == "greedy":
+            worst_zone = max(rl_agent.METER_ZONES, key=lambda z: rl_agent.CONF_CODE.get(obs.confidence.get(z), 0))
+            if rl_agent.CONF_CODE.get(obs.confidence.get(worst_zone), 0) == 0:
+                action = "inspect"
+            elif warden_zone == worst_zone:
+                action = "fix"
+            else:
+                action = f"goto_{worst_zone}"
+        else:  # "q" (trained Q-learning table, eps = 0)
+            state = rl_agent._encode_state(warden_zone, obs.confidence, obs.confidence, step)
+            if Q is not None and state in Q:
+                action = max(Q[state], key=Q[state].get)
+            else:
+                action = rng.choice(rl_agent.ACTIONS)
+
+        _, warden_zone = rl_agent._apply_action(w, action, warden_zone, obs, step, [], [])
 
     rep = w.report()
     totals = rep["totals"]
@@ -66,36 +115,75 @@ def _simulate_policy(night: dict[str, Any], policy: str) -> dict[str, Any]:
     }
 
 
-def _replay_ghost(night: dict[str, Any], ghost_doc: dict[str, Any], base_inr: float, base_kwh: float, base_l: float) -> dict[str, Any]:
-    """Replay a ghost file's recorded actions on World to get wasted kWh/L alongside ghost score."""
-    w = World(night)
-    actions_by_step: dict[int, list[dict[str, Any]]] = {}
-    for act in ghost_doc.get("actions", []):
-        actions_by_step.setdefault(int(act["step"]), []).append(act)
+def _compute_night_policies(night: dict[str, Any], out_dir: Path) -> dict[str, Any]:
+    """Compute (and cache per night_id) baseline, random rookie, greedy rule, and trained Q-learning runs."""
+    qpath = _resolve_qtable_path(out_dir)
+    cache_key = (str(night["night_id"]), str(qpath.resolve()) if qpath else "")
+    cached = _COMPARISON_CACHE.get(cache_key)
+    if cached is not None:
+        return copy.deepcopy(cached)
 
-    while True:
-        try:
-            t = w.step()
-        except StopIteration:
-            break
-        for act in actions_by_step.get(t["step"], []):
-            w.apply_action(act["device_id"], act["action"])
+    w_base = World(night)
+    base_rep = w_base.report()["baseline_if_nobody"]
+    base_inr = round(float(base_rep["inr_wasted"]), 2)
+    base_kwh = round(float(base_rep["kwh"]), 2)
+    base_l = round(float(base_rep["l"]), 1)
 
-    score = ghost_doc.get("score") or {}
-    rep = w.report()
-    totals = rep["totals"]
-    inr_saved = round(float(score.get("inr_saved", totals["inr_saved"])), 2)
-    points = round(float(score.get("points", totals["points"])), 2)
-    inr_wasted = round(max(0.0, base_inr - inr_saved), 2)
-    kwh_wasted = round(min(base_kwh, float(w._kwh_wasted)), 2)
-    l_wasted = round(min(base_l, float(w._l_wasted)), 1)
-    return {
-        "inr_wasted": inr_wasted,
-        "kwh_wasted": kwh_wasted,
-        "l_wasted": l_wasted,
-        "inr_saved": inr_saved,
-        "points": points,
+    det = _detector()
+    Q = _load_qtable(qpath)
+    seed = int(night.get("seed", 42))
+
+    # Batch-score the action-free probe once for this night; shared read-only across the 3 policies.
+    base_df = rl_agent._probe_night(night)
+    base_scored = rl_agent._score_night(base_df, det)
+    exp_map = {(r.zone_id, r.metric, r.step): r.expected for r in base_scored.itertuples()}
+    base_map = {(r.zone_id, r.metric, r.step): (r.confidence, r.label) for r in base_scored.itertuples()}
+
+    rookie = _run_policy_on_night(night, det, None, "random", seed, exp_map, base_map)
+    greedy = _run_policy_on_night(night, det, None, "greedy", seed, exp_map, base_map)
+    ai = _run_policy_on_night(night, det, Q, "q", seed, exp_map, base_map)
+
+    result = {
+        "night_id": night["night_id"],
+        "title": night.get("title", night["night_id"]),
+        "baseline": {
+            "inr_wasted": base_inr,
+            "kwh_wasted": base_kwh,
+            "l_wasted": base_l,
+        },
+        "computed": {
+            "nobody": {
+                "key": "nobody",
+                "label": "Nobody on duty",
+                "source": "computed",
+                "inr_wasted": base_inr,
+                "kwh_wasted": base_kwh,
+                "l_wasted": base_l,
+                "inr_saved": 0.0,
+                "points": 0.0,
+            },
+            "rookie": {
+                "key": "rookie",
+                "label": "Rookie (random)",
+                "source": "computed",
+                **rookie,
+            },
+            "greedy": {
+                "key": "greedy",
+                "label": "Greedy rule",
+                "source": "computed",
+                **greedy,
+            },
+            "ai_warden": {
+                "key": "ai_warden",
+                "label": "AI warden (Q-learning)",
+                "source": "computed",
+                **ai,
+            },
+        },
     }
+    _COMPARISON_CACHE[cache_key] = result
+    return copy.deepcopy(result)
 
 
 def load_ghost_file(night_id: str, out_dir: Path) -> dict[str, Any] | None:
@@ -107,63 +195,44 @@ def load_ghost_file(night_id: str, out_dir: Path) -> dict[str, Any] | None:
 
 
 def build_comparison(night_id: str, db_path: Path, out_dir: Path) -> dict[str, Any]:
-    """Build 4-bar comparison (nobody, rookie, assisted, ai_warden) for one night."""
+    """Build comparison for one exact night: computed policies (nobody, rookie, greedy, AI warden) + recorded player run."""
     night = _load_night_by_id(night_id)
-    w_base = World(night)
-    base_rep = w_base.report()["baseline_if_nobody"]
-    base_inr = round(float(base_rep["inr_wasted"]), 2)
-    base_kwh = round(float(base_rep["kwh"]), 2)
-    base_l = round(float(base_rep["l"]), 1)
+    comp = _compute_night_policies(night, out_dir)
+    base = comp["baseline"]
+    c = comp["computed"]
 
     entries: list[dict[str, Any]] = [
-        {
-            "key": "nobody",
-            "label": "Nobody on duty",
-            "source": "baseline",
-            "inr_wasted": base_inr,
-            "kwh_wasted": base_kwh,
-            "l_wasted": base_l,
-            "inr_saved": 0.0,
-            "points": 0.0,
-        }
+        c["nobody"],
+        c["rookie"],
+        c["greedy"],
     ]
 
-    for mode, label in [("rookie", "Rookie human"), ("assisted", "Assisted human")]:
-        best = db.get_best_session_run(night["night_id"], mode, db_path=db_path)
-        if best is not None:
-            entries.append(
-                {
-                    "key": mode,
-                    "label": label,
-                    "source": "decisions",
-                    "inr_wasted": round(max(0.0, base_inr - best["inr_saved"]), 2),
-                    "kwh_wasted": round(max(0.0, base_kwh - best["kwh_saved"]), 2),
-                    "l_wasted": round(max(0.0, base_l - best["l_saved"]), 1),
-                    "inr_saved": round(best["inr_saved"], 2),
-                    "points": round(best["points"], 2),
-                }
-            )
-        else:
-            sim = _simulate_policy(night, mode)
-            entries.append({"key": mode, "label": label, "source": "simulated", **sim})
+    best = db.get_best_session_run(night["night_id"], mode=None, db_path=db_path)
+    if best is not None:
+        entries.append(
+            {
+                "key": "assisted",
+                "label": "You",
+                "source": "recorded",
+                "inr_wasted": round(max(0.0, base["inr_wasted"] - best["inr_saved"]), 2),
+                "kwh_wasted": round(max(0.0, base["kwh_wasted"] - best["kwh_saved"]), 2),
+                "l_wasted": round(max(0.0, base["l_wasted"] - best["l_saved"]), 1),
+                "inr_saved": round(best["inr_saved"], 2),
+                "points": round(best["points"], 2),
+            }
+        )
 
-    ghost_doc = load_ghost_file(night["night_id"], out_dir)
-    if ghost_doc is not None:
-        g = _replay_ghost(night, ghost_doc, base_inr, base_kwh, base_l)
-        entries.append({"key": "ai_warden", "label": "AI warden", "source": "ghost", **g})
-    else:
-        sim_ai = _simulate_policy(night, "ai_warden")
-        entries.append({"key": "ai_warden", "label": "AI warden", "source": "simulated", **sim_ai})
+    entries.append(c["ai_warden"])
 
     return {
-        "night_id": night["night_id"],
-        "title": night.get("title", night["night_id"]),
+        "night_id": comp["night_id"],
+        "title": comp["title"],
         "entries": entries,
     }
 
 
 def build_detection(out_dir: Path) -> dict[str, Any]:
-    """Merge Sohan's scorecard.json + model_card.json per_zone accuracy, with fixture fallbacks."""
+    """Merge Sohan's scorecard.json + model_card.json per_zone accuracy without dropping scorecard keys."""
     sc_path = out_dir / "scorecard.json"
     mc_path = out_dir / "models" / "model_card.json"
 
@@ -171,14 +240,14 @@ def build_detection(out_dir: Path) -> dict[str, Any]:
     card = json.loads(mc_path.read_text(encoding="utf-8")) if mc_path.exists() else fixture("model_card.json")
     baseline = card.get("baseline") or {}
 
-    return {
-        "model_version": str(card.get("version", "unknown")),
-        "baseline_model": str(baseline.get("model", "unknown")),
-        "false_alarms_per_week": float(sc.get("false_alarms_per_week", 0.0)),
-        "scenarios": list(sc.get("scenarios", [])),
-        "per_zone": list(baseline.get("per_zone", [])),
-        "ablation": list(sc.get("ablation", [])),
-    }
+    merged = dict(sc)
+    merged["model_version"] = str(card.get("version", sc.get("model_version", "unknown")))
+    merged["baseline_model"] = str(baseline.get("model", sc.get("baseline_model", "unknown")))
+    merged["false_alarms_per_week"] = float(sc.get("false_alarms_per_week", 0.0))
+    merged["scenarios"] = list(sc.get("scenarios", []))
+    merged["per_zone"] = list(baseline.get("per_zone", sc.get("per_zone", [])))
+    merged["ablation"] = list(sc.get("ablation", []))
+    return merged
 
 
 def build_montecarlo(db_path: Path, out_dir: Path, top_n: int = 5) -> dict[str, Any]:

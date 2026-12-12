@@ -1,7 +1,7 @@
 # ECOHAUNT Backend Guide (for Frontend / Dashboard)
 
 Owner: **Siddharth** (`backend/`).  
-Contract reference: `contracts/CONTRACTS.md` (v1.5). Fixtures: `contracts/fixtures/`.
+Contract reference: `contracts/CONTRACTS.md` (v1.6). Fixtures: `contracts/fixtures/`.
 
 Everything runs locally on one machine at `http://localhost:8000` (single unified dashboard: Night Warden game built in + Facilities Console + Results & Analysis section; no internet needed at runtime).
 
@@ -226,18 +226,19 @@ Base URL: `http://localhost:8000` (same-origin via `frontend/js/net.js`).
 ]
 ```
 
-### `GET /api/results/comparison?night_id=level1` *(Contract v1.2)*
-- **Feeds:** Results dashboard 4-bar comparison chart (`Nobody on duty` vs. `Rookie human` vs. `Assisted human` vs. `AI warden`). Accepts `level1`–`level5` or `seed<N>`. Uses real `decisions` / Sohan's `ghost_<night_id>.json` when available, otherwise fills missing bars via deterministic headless `World` plays.
+### `GET /api/results/comparison?night_id=level1` *(Contract v1.6)*
+- **Feeds:** Dawn report & Results comparison chart (`Nobody on duty`, `Rookie (random)`, `Greedy rule`, `You` when recorded, `AI warden (Q-learning)`). Runs real headless `World` plays on that exact night (using Sohan's trained `data_engine/artifacts/rl_qtable.json` via `rl_agent.load_qtable`, cached per `night_id`) plus the player's recorded run from `decisions`. Every entry has `source: "computed"` or `"recorded"` (no simulated stand-ins).
 - **Example response:**
 ```json
 {
   "night_id": "level1",
   "title": "First shift",
   "entries": [
-    {"key": "nobody", "label": "Nobody on duty", "source": "baseline", "inr_wasted": 50.59, "kwh_wasted": 6.93, "l_wasted": 0.0, "inr_saved": 0.0, "points": 0.0},
-    {"key": "rookie", "label": "Rookie human", "source": "simulated", "inr_wasted": 25.3, "kwh_wasted": 3.47, "l_wasted": 0.0, "inr_saved": 25.29, "points": 1.6},
-    {"key": "assisted", "label": "Assisted human", "source": "decisions", "inr_wasted": 2.41, "kwh_wasted": 0.33, "l_wasted": 0.0, "inr_saved": 48.18, "points": 2.0},
-    {"key": "ai_warden", "label": "AI warden", "source": "simulated", "inr_wasted": 1.2, "kwh_wasted": 0.16, "l_wasted": 0.0, "inr_saved": 49.39, "points": 2.0}
+    {"key": "nobody", "label": "Nobody on duty", "source": "computed", "inr_wasted": 50.59, "kwh_wasted": 6.93, "l_wasted": 0.0, "inr_saved": 0.0, "points": 0.0},
+    {"key": "rookie", "label": "Rookie (random)", "source": "computed", "inr_wasted": 50.59, "kwh_wasted": 6.93, "l_wasted": 0.0, "inr_saved": 0.0, "points": 1.0},
+    {"key": "greedy", "label": "Greedy rule", "source": "computed", "inr_wasted": 8.43, "kwh_wasted": 1.15, "l_wasted": 0.0, "inr_saved": 42.16, "points": 2.0},
+    {"key": "assisted", "label": "You", "source": "recorded", "inr_wasted": 1.21, "kwh_wasted": 0.17, "l_wasted": 0.0, "inr_saved": 49.38, "points": 2.0},
+    {"key": "ai_warden", "label": "AI warden (Q-learning)", "source": "computed", "inr_wasted": 8.43, "kwh_wasted": 1.15, "l_wasted": 0.0, "inr_saved": 42.16, "points": 2.0}
   ]
 }
 ```

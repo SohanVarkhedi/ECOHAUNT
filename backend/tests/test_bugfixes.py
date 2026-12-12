@@ -641,12 +641,14 @@ def test_hygiene7_analytics_unknown_returns_404():
 
 
 def test_results9_comparison_endpoint_decisions_ghost_and_headless(tmp_path: Path, monkeypatch):
-    """/api/results/comparison returns nobody, rookie, assisted, ai_warden; uses DB/ghost or headless World."""
+    """/api/results/comparison runs real headless Q-learning, greedy, random rookie (cached) + recorded player run."""
     import json
+    from backend.app import results as results_mod
     from backend.tests.test_golden import _match
 
+    results_mod.clear_comparison_cache()
     db_file = _make_seeded_db(tmp_path)
-    # Seed one assisted human run for level1 in decisions
+    # Seed one player run for level1 in decisions
     db.insert_decision(
         {
             "session_id": "S-best",
@@ -667,11 +669,6 @@ def test_results9_comparison_endpoint_decisions_ghost_and_headless(tmp_path: Pat
     )
     out_dir = tmp_path / "out"
     out_dir.mkdir()
-    # Write a ghost file for seed42 so we verify ghost file loading too
-    (out_dir / "ghost_seed42.json").write_text(
-        (FIXTURES / "ghost_level5_seed42.json").read_text(encoding="utf-8"),
-        encoding="utf-8",
-    )
 
     monkeypatch.setattr(main, "DB_PATH", db_file)
     monkeypatch.setattr(main, "OUT", out_dir)
@@ -684,20 +681,32 @@ def test_results9_comparison_endpoint_decisions_ghost_and_headless(tmp_path: Pat
     assert not _match(fx, body1)
 
     by_key = {e["key"]: e for e in body1["entries"]}
-    assert list(by_key.keys()) == ["nobody", "rookie", "assisted", "ai_warden"]
-    assert by_key["nobody"]["source"] == "baseline"
-    assert by_key["assisted"]["source"] == "decisions"
+    assert list(by_key.keys()) == ["nobody", "rookie", "greedy", "assisted", "ai_warden"]
+    assert all(e["source"] in {"computed", "recorded"} for e in body1["entries"])
+    assert by_key["nobody"]["source"] == "computed"
+    assert by_key["rookie"]["source"] == "computed"
+    assert by_key["greedy"]["source"] == "computed"
+    assert by_key["ai_warden"]["source"] == "computed"
+    assert by_key["assisted"]["source"] == "recorded"
     assert by_key["assisted"]["inr_saved"] == pytest.approx(45.77, abs=0.05)
-    assert by_key["rookie"]["source"] == "simulated"
-    assert by_key["ai_warden"]["source"] == "simulated"
-    assert by_key["nobody"]["inr_wasted"] >= by_key["rookie"]["inr_wasted"] >= by_key["ai_warden"]["inr_wasted"]
+    assert by_key["ai_warden"]["inr_saved"] > 0.0
+    assert by_key["ai_warden"]["inr_saved"] >= by_key["rookie"]["inr_saved"]
 
-    # Seed42 uses real ghost file when available
+    # Cached per night_id: second call hits _COMPARISON_CACHE without recomputing
+    cache_hits = len(results_mod._COMPARISON_CACHE)
+    r1_cached = client.get("/api/results/comparison?night_id=level1")
+    assert r1_cached.status_code == 200
+    assert r1_cached.json() == body1
+    assert len(results_mod._COMPARISON_CACHE) == cache_hits
+
+    # Seed42 runs real headless Q-learning / greedy / random on World (no recorded player run -> omitted, no simulated)
     r2 = client.get("/api/results/comparison?night_id=seed42")
     assert r2.status_code == 200
     by_key2 = {e["key"]: e for e in r2.json()["entries"]}
-    assert by_key2["ai_warden"]["source"] == "ghost"
-    assert by_key2["ai_warden"]["points"] == pytest.approx(3.2)
+    assert list(by_key2.keys()) == ["nobody", "rookie", "greedy", "ai_warden"]
+    assert all(e["source"] == "computed" for e in by_key2.values())
+    assert by_key2["ai_warden"]["inr_saved"] > 500.0
+    assert by_key2["ai_warden"]["inr_saved"] > by_key2["rookie"]["inr_saved"]
 
 
 def test_results10_detection_merges_scorecard_and_model_card(tmp_path: Path, monkeypatch):
@@ -787,11 +796,16 @@ def test_sohan_real_outputs_served_without_fixture_fallback():
     assert len(got_recs) > 0
     assert all(r["estimated_annual"]["kind"] == "estimated" for r in got_recs)
 
-    # /api/analytics/scorecard exposes all 4 ablation variants
+    # /api/analytics/scorecard exposes all 4 ablation variants + Sohan's v1.6 pass-through fields
     got_sc = client.get("/api/analytics/scorecard").json()
+    real_sc = json.loads((out_dir / "scorecard.json").read_text(encoding="utf-8"))
+    assert got_sc == real_sc
     variants = [v["variant"] for v in got_sc["ablation"]]
     assert variants == ["median_baseline", "gbr_baseline", "gbr_plus_iforest", "gbr_plus_iforest_plus_cusum"]
     assert all("false_alarms" in v and len(v["scenarios"]) >= 4 for v in got_sc["ablation"])
+    assert all("iforest_hit_rate" in s for s in got_sc["scenarios"])
+    for k in ("confirmed_high", "confirmed_total", "genuine_high", "genuine_total", "drift_trace"):
+        assert k in got_sc
 
     # /api/analytics/montecarlo exposes all 3 policies + top_incidents with P10 <= P50 <= P90
     got_mc = client.get("/api/analytics/montecarlo").json()
@@ -811,6 +825,7 @@ def test_sohan_real_outputs_served_without_fixture_fallback():
         got_rl = client.get("/api/analytics/rl").json()
         assert got_rl == real_rl
         assert got_rl != fx_rl
+        assert all("avg_inr_saved" in b and "avg_points" in b for b in got_rl["baselines"])
 
         real_ghost = json.loads((out_dir / "ghost_seed42.json").read_text(encoding="utf-8"))
         fx_ghost = json.loads((FIXTURES / "ghost_level5_seed42.json").read_text(encoding="utf-8"))
@@ -820,8 +835,7 @@ def test_sohan_real_outputs_served_without_fixture_fallback():
 
         comp = client.get("/api/results/comparison?night_id=seed42").json()
         ai_entry = next(e for e in comp["entries"] if e["key"] == "ai_warden")
-        assert ai_entry["source"] == "ghost"
-        assert ai_entry["points"] == pytest.approx(real_ghost["score"]["points"])
+        assert ai_entry["source"] == "computed"
         assert ai_entry["inr_saved"] == pytest.approx(real_ghost["score"]["inr_saved"])
 
 
@@ -855,28 +869,31 @@ def test_rl_and_ghost_prewired_live_and_fixture_fallback(tmp_path: Path, monkeyp
     monkeypatch.setattr(main, "DB_PATH", tmp_path / "no.db")
     client = TestClient(main.app)
 
-    # 1. Absent from out/ -> fixture fallback & headless simulated ai_warden
+    # 1. Absent from out/ -> fixture fallback on rl & ghost; comparison still computes via real Q-table
     fx_rl = json.loads((FIXTURES / "rl.json").read_text(encoding="utf-8"))
     fx_ghost = json.loads((FIXTURES / "ghost_level5_seed42.json").read_text(encoding="utf-8"))
     assert client.get("/api/analytics/rl").json() == fx_rl
     assert client.get("/api/ghost/seed42").json() == fx_ghost
-    comp_sim = client.get("/api/results/comparison?night_id=seed42").json()
-    ai_sim = next(e for e in comp_sim["entries"] if e["key"] == "ai_warden")
-    assert ai_sim["source"] == "simulated"
+    comp_cmp = client.get("/api/results/comparison?night_id=seed42").json()
+    ai_cmp = next(e for e in comp_cmp["entries"] if e["key"] == "ai_warden")
+    assert ai_cmp["source"] == "computed"
 
-    # 2. Present in out/ -> live rl.json and ghost_seed42.json used directly
-    live_rl = dict(fx_rl, episodes=99999)
+    # 2. Present in out/ -> live rl.json (with unknown pass-through keys) and ghost_seed42.json used directly
+    live_rl = dict(fx_rl, episodes=99999, custom_passthrough_key={"ok": True})
     live_ghost = dict(fx_ghost, score={"points": 4.5, "inr_saved": 1234.5})
     (empty_out / "rl.json").write_text(json.dumps(live_rl), encoding="utf-8")
     (empty_out / "ghost_seed42.json").write_text(json.dumps(live_ghost), encoding="utf-8")
 
-    assert client.get("/api/analytics/rl").json()["episodes"] == 99999
+    got_live_rl = client.get("/api/analytics/rl").json()
+    assert got_live_rl["episodes"] == 99999
+    assert got_live_rl["custom_passthrough_key"] == {"ok": True}
     assert client.get("/api/ghost/seed42").json()["score"]["points"] == 4.5
-    comp_live = client.get("/api/results/comparison?night_id=seed42").json()
-    ai_live = next(e for e in comp_live["entries"] if e["key"] == "ai_warden")
-    assert ai_live["source"] == "ghost"
-    assert ai_live["points"] == 4.5
-    assert ai_live["inr_saved"] == 1234.5
+
+    # scorecard.json also passes through arbitrary keys untouched
+    fx_sc = json.loads((FIXTURES / "scorecard.json").read_text(encoding="utf-8"))
+    live_sc = dict(fx_sc, extra_custom_field=123)
+    (empty_out / "scorecard.json").write_text(json.dumps(live_sc), encoding="utf-8")
+    assert client.get("/api/analytics/scorecard").json()["extra_custom_field"] == 123
 
 
 def test_finished_sessions_recorded_and_reset_demo(tmp_path: Path, monkeypatch):
@@ -910,35 +927,47 @@ def test_finished_sessions_recorded_and_reset_demo(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(main, "OUT", out_dir)
     client = TestClient(main.app)
 
-    # Before any human play -> both rookie and assisted fall back to simulated
+    # Before any human play -> computed policies only (no simulated stand-in for player)
     comp0 = {e["key"]: e for e in client.get("/api/results/comparison?night_id=level1").json()["entries"]}
-    assert comp0["rookie"]["source"] == "simulated"
-    assert comp0["assisted"]["source"] == "simulated"
+    assert comp0["rookie"]["source"] == "computed"
+    assert comp0["greedy"]["source"] == "computed"
+    assert comp0["ai_warden"]["source"] == "computed"
+    assert "assisted" not in comp0
 
     # 1. Play a full rookie session (misses E1, leaves E2 genuine alone) -> finishes with dawn report
     sr = Session(load_night("level1"), mode="rookie", player="RookieP", detector=_FastDet())
+    rep_r = None
     for _ in range(55):
         msgs = sr.tick()
-        if any(m["type"] == "report" for m in msgs):
+        for m in msgs:
+            if m["type"] == "report":
+                rep_r = m
+        if rep_r:
             break
+    assert rep_r is not None and rep_r["night_id"] == "level1"
 
     # 2. Play a full assisted session (fixes E1, leaves E2 genuine alone) -> finishes with dawn report
     sa = Session(load_night("level1"), mode="assisted", player="AssistedP", detector=_FastDet())
     acted = False
+    rep_a = None
     for _ in range(55):
         msgs = sa.tick()
         if not acted and msgs[0]["type"] == "tick" and msgs[0]["clock"] == "20:00":
             sa.act("C1B-LIGHT-1", "switch_off")
             acted = True
-        if any(m["type"] == "report" for m in msgs):
+        for m in msgs:
+            if m["type"] == "report":
+                rep_a = m
+        if rep_a:
             break
+    assert rep_a is not None and rep_a["night_id"] == "level1"
 
-    # Both rookie and assisted bars in /api/results/comparison now use real decisions!
+    # Recorded player run now appears with source="recorded", alongside computed policies!
     comp1 = {e["key"]: e for e in client.get("/api/results/comparison?night_id=level1").json()["entries"]}
-    assert comp1["rookie"]["source"] == "decisions"
-    assert comp1["rookie"]["points"] == 1.0  # E1 missed (0.0) + E2 genuine untouched (1.0)
-    assert comp1["rookie"]["inr_saved"] == 0.0
-    assert comp1["assisted"]["source"] == "decisions"
+    assert comp1["rookie"]["source"] == "computed"
+    assert comp1["greedy"]["source"] == "computed"
+    assert comp1["ai_warden"]["source"] == "computed"
+    assert comp1["assisted"]["source"] == "recorded"
     assert comp1["assisted"]["points"] == 2.0  # E1 fixed (1.0) + E2 genuine untouched (1.0)
     assert comp1["assisted"]["inr_saved"] > 40.0
 
@@ -966,8 +995,8 @@ def test_finished_sessions_recorded_and_reset_demo(tmp_path: Path, monkeypatch):
     assert main.sessions.SESSIONS == {}
     assert client.get("/api/leaderboard?night_id=level1").json() == []
     comp2 = {e["key"]: e for e in client.get("/api/results/comparison?night_id=level1").json()["entries"]}
-    assert comp2["rookie"]["source"] == "simulated"
-    assert comp2["assisted"]["source"] == "simulated"
+    assert comp2["rookie"]["source"] == "computed"
+    assert "assisted" not in comp2
 
     # reset_demo() falls back to DB-only when server is unreachable
     db.insert_decision(

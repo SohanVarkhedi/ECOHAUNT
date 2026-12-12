@@ -54,8 +54,9 @@ class MockSession:
             a["clock"] = self.clock()
             msgs.append(a)
         if self.step >= 48:
-            r = fixture("ws_report.json")
+            r = copy.deepcopy(fixture("ws_report.json"))
             r["session_id"] = self.id
+            r["night_id"] = self.night.get("night_id", r.get("night_id", "level1"))
             msgs.append(r)
         self.step += 1
         return msgs
@@ -149,6 +150,7 @@ class Session:
         rep = self.world.report()
         rep["type"] = "report"
         rep["session_id"] = self.id
+        rep["night_id"] = self.world.night_id
         rep["player"] = self.player
         rep["mode"] = self.mode
         if self._ghost_data:

@@ -60,7 +60,7 @@ def fit(train_df: pd.DataFrame, full_df: pd.DataFrame) -> dict:
                 # Zone closed all day: carry S forward unchanged rather than updating or
                 # resetting it, so a holiday/no-schedule day neither accrues drift evidence
                 # nor wipes out evidence accumulated on the days before it.
-                trace.append({"date": row["date"].isoformat(), "S": S, "alarm": in_alarm})
+                trace.append({"date": row["date"].isoformat(), "residual_z": None, "S": round(S, 4), "alarm": in_alarm})
                 continue
             d_t = (row["residual"] - mu) / sigma
             S = max(0.0, S + d_t - K)
@@ -72,7 +72,8 @@ def fit(train_df: pd.DataFrame, full_df: pd.DataFrame) -> dict:
             elif in_alarm and S == 0.0:
                 in_alarm = False
                 alarm_since = None
-            trace.append({"date": row["date"].isoformat(), "S": S, "alarm": in_alarm})
+            trace.append({"date": row["date"].isoformat(), "residual_z": round(float(d_t), 4),
+                          "S": round(S, 4), "alarm": in_alarm})
         stats[f"{zone_id}|{metric}"] = {"zone_id": zone_id, "metric": metric, "sigma": sigma,
                                          "alarm": in_alarm, "since": alarm_since, "trace": trace}
     return stats

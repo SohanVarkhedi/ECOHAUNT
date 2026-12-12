@@ -60,29 +60,15 @@
     const gapRec = gap ? recs.items.find((r) => (r.anomaly_id && r.anomaly_id === gap.id) || (r.zone_id === gap.zone_id && r.label === gap.label)) : null;
     const drift = an.items.find((a) => a.label === 'drift') || null;
 
+    // the real daily CUSUM trace (/api/analytics/scorecard's drift_trace), not a ratio
+    // recomputed in the browser: bars = that day's standardised residual, line = the running
+    // total S, dashed line = the alarm limit h, circle at the first day S crosses it.
     let cusum = null;
-    if (drift && mc.cusum && drift.start && drift.end) {
-      const rd = await GC.api.readings(drift.zone_id, 'energy');
-      const by = {};
-      rd.points.forEach((p) => {
-        const ts = p.ts || '';
-        if (!ts || ts.slice(0, 10) < drift.start.slice(0, 10) || ts.slice(0, 10) > drift.end.slice(0, 10)) return;
-        const day = ts.slice(0, 10);
-        (by[day] = by[day] || { a: 0, e: 0 }).a += p.actual || 0;
-        by[day].e += p.expected || 0;
-      });
-      const keys = Object.keys(by).sort().slice(0, 14);
-      if (keys.length >= 4) {
-        const k = mc.cusum.k ?? 0.5, h = mc.cusum.h ?? 5;
-        let S = 0, dayAlert = null;
-        const ratios = keys.map((day, i) => {
-          const r = by[day].e > 0 ? by[day].a / by[day].e : 1;
-          S = Math.max(0, S + r - (1 + k));
-          if (dayAlert == null && S >= h) dayAlert = i;
-          return r;
-        });
-        cusum = { zone: drift.zone_id, days: keys.length, ratios, k, h, dayAlert };
-      }
+    const dt = sc.drift_trace;
+    if (dt && dt.days && dt.days.length) {
+      const days = dt.days.slice(0, 14);
+      const dayAlert = days.findIndex((d) => d.alarm);
+      cusum = { zone: dt.zone_id, days, k: dt.k, h: dt.h, dayAlert: dayAlert < 0 ? null : dayAlert };
     }
     return { gap, gapRec, drift, cusum, A, mc, sc, rl };
   }
@@ -96,6 +82,8 @@
     $('#lc-expected').textContent = pe != null ? `${GC.fmt.num(pe, 2)} ${g.unit}` : '–';
     $('#lc-z').textContent = g && g.robust_z != null ? GC.fmt.num(g.robust_z, 1) : '–';
     $('#lc-zline').textContent = data.mc?.z_threshold != null ? GC.fmt.num(data.mc.z_threshold, 1) : '3.5';
+    const gh = data.sc?.genuine_high, gt = data.sc?.genuine_total;
+    $('#lc-genuine').textContent = gh != null && gt != null ? `${GC.fmt.num(gh)} of ${GC.fmt.num(gt)} genuine alerts` : '–';
   }
 
   /* ------------------------------------------------------------ drawing */
@@ -166,24 +154,25 @@
     el('path', { d: wrect(880, 370, 210, 56, 2), stroke: YE, 'stroke-width': 3.5, fill: 'none' }, stamp);
     text(stamp, 985, 408, 'HIGH CONFIDENCE', 26, YE, { 'text-anchor': 'middle' });
 
-    // 5 · cusum (real daily actual/expected ratio for a real drift incident, from /api/readings, if one exists)
+    // 5 · cusum (the real daily CUSUM trace for a real drift incident, from /api/analytics/scorecard's
+    // drift_trace, if one exists: bars = that day's standardised residual, line = the running total S)
     el('path', { d: wrect(520, 130, 600, 430, 2), stroke: CH, 'stroke-width': 2.5, fill: 'rgba(30,43,38,.92)', class: 'd' }, G.cusum);
     const cu = data.cusum;
-    const headTxt = cu ? `${GC.ZONES[cu.zone]?.name || cu.zone} · ${cu.days} days, from the meter` : '–';
+    const headTxt = cu ? `${GC.ZONES[cu.zone]?.name || cu.zone} · ${cu.days.length} days, from the meter` : '–';
     text(G.cusum, 540, 162, headTxt, 20, DIM, { class: 't', id: 'lv-cusum-head' });
-    const ratios = cu ? cu.ratios : [1, 1, 1, 1, 1, 1, 1];
-    const h = cu ? cu.h : 5, k = cu ? cu.k : 0.5;
+    const days = cu ? cu.days : [{}, {}, {}, {}, {}, {}, {}];
+    const h = cu ? cu.h : 5;
     const limitY = 540 - h * 30;
-    let S = 0; const sp = [];
-    ratios.forEach((v, i) => {
-      const x = 570 + i * 38;
-      el('path', { d: `M${x} 540 L${x} ${540 - v * 34}`, stroke: BL, 'stroke-width': 14, 'stroke-linecap': 'round', class: 'd bar' }, G.cusum);
-      S = Math.max(0, S + v - (1 + k)); sp.push([x, 540 - S * 30]);
+    const sp = [];
+    days.forEach((d, i) => {
+      const x = 570 + i * 38, zBar = Math.max(0, d.z || 0);
+      el('path', { d: `M${x} 540 L${x} ${540 - zBar * 34}`, stroke: BL, 'stroke-width': 14, 'stroke-linecap': 'round', class: 'd bar' }, G.cusum);
+      sp.push([x, 540 - (d.s || 0) * 30]);
     });
     el('path', { d: `M550 ${limitY} L1100 ${limitY}`, stroke: PI, 'stroke-width': 2.5, 'stroke-dasharray': '10 8', class: 'dd' }, G.cusum);
     text(G.cusum, 1100, limitY - 10, cu ? `limit h = ${GC.fmt.num(h, 1)}` : '–', 20, PI, { 'text-anchor': 'end', class: 't', id: 'lv-cusum-h' });
     el('path', { d: line(sp), stroke: YE, 'stroke-width': 4, fill: 'none', class: 'd' }, G.cusum);
-    text(G.cusum, 556, 470, 'daily use ÷ expected, from the meter', 18, BL, { class: 't' });
+    text(G.cusum, 556, 470, 'daily residual z (bars) · running total S (line), from the meter', 18, BL, { class: 't' });
     if (cu && cu.dayAlert != null) {
       const ax = 570 + cu.dayAlert * 38;
       el('ellipse', { cx: ax, cy: limitY, rx: 28, ry: 22, stroke: YE, 'stroke-width': 3.5, fill: 'none', class: 'd' }, G.cusum);

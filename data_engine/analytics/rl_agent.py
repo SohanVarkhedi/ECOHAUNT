@@ -398,7 +398,11 @@ def load_qtable(path) -> dict:
 def run() -> None:
     """--from-artifacts: skip training/evaluation entirely and copy the pre-computed
     rl.json/ghost_seed42.json/Q-table from the tracked data_engine/artifacts/ folder into
-    data_engine/out/ (seconds, not the ~70-80 minutes a full convergence run takes)."""
+    data_engine/out/ (seconds, not the ~70-80 minutes a full convergence run takes).
+    --eval-only: re-run evaluate() against the already-trained Q-table in
+    data_engine/artifacts/rl_qtable.json on the held-out EVAL_SEEDS, with no retraining, and
+    refresh rl.json's baselines with whatever evaluate() now computes (e.g. avg_inr_saved/
+    avg_points added after the Q-table was last trained)."""
     OUT.mkdir(parents=True, exist_ok=True)
     if "--from-artifacts" in sys.argv:
         for name in ("rl.json", f"ghost_seed{GHOST_SEED}.json", "rl_qtable.json"):
@@ -407,6 +411,26 @@ def run() -> None:
                 (OUT / name).write_text(src.read_text())
         print(f"rl: copied cached rl.json, ghost_seed{GHOST_SEED}.json and rl_qtable.json "
               f"from {ARTIFACTS} into {OUT} (no training).")
+        return
+
+    if "--eval-only" in sys.argv:
+        det = Detector.load()
+        Q = load_qtable(ARTIFACTS / "rl_qtable.json")
+        ev = evaluate(det, Q)
+        prior = json.loads((ARTIFACTS / "rl.json").read_text())
+        rl_doc = {
+            "algorithm": prior.get("algorithm", "tabular Q-learning"),
+            "episodes": prior.get("episodes"),
+            "learning_curve": prior.get("learning_curve", []),
+            "baselines": ev["baselines"],
+        }
+        (OUT / "rl.json").write_text(json.dumps(rl_doc, indent=2))
+        (ARTIFACTS / "rl.json").write_text(json.dumps(rl_doc, indent=2))
+        print(f"rl: re-evaluated held-out seeds {EVAL_SEEDS.start}-{EVAL_SEEDS.stop - 1} against "
+              f"the saved Q-table (no retraining).")
+        for b in ev["baselines"]:
+            print(f"  {b['policy']}: avg_reward={b['avg_reward']} avg_inr_saved={b['avg_inr_saved']} "
+                  f"avg_points={b['avg_points']}")
         return
 
     det = Detector.load()
@@ -418,7 +442,7 @@ def run() -> None:
         "algorithm": "tabular Q-learning",
         "episodes": trained["episodes"],
         "learning_curve": trained["learning_curve"],
-        "baselines": [{"policy": b["policy"], "avg_reward": b["avg_reward"]} for b in ev["baselines"]],
+        "baselines": ev["baselines"],
     }
     (OUT / "rl.json").write_text(json.dumps(rl_doc, indent=2))
 

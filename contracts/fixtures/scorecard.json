@@ -2,36 +2,45 @@
   "scenarios": [
     {
       "scenario": "phantom_load",
-      "precision": 0.94,
-      "recall": 1.0,
-      "median_delay_steps": 2
+      "precision": 1.0,
+      "recall": 0.85,
+      "median_delay_steps": 0,
+      "iforest_hit_rate": 1.0
     },
     {
       "scenario": "night_leak",
-      "precision": 0.9,
+      "precision": 1.0,
       "recall": 1.0,
-      "median_delay_steps": 3
+      "median_delay_steps": 0,
+      "iforest_hit_rate": 0.0
     },
     {
       "scenario": "empty_but_powered",
-      "precision": 0.88,
-      "recall": 0.92,
-      "median_delay_steps": 2
+      "precision": 1.0,
+      "recall": 1.0,
+      "median_delay_steps": 0,
+      "iforest_hit_rate": 1.0
     },
     {
       "scenario": "overflow",
-      "precision": 1.0,
+      "precision": 0.6,
       "recall": 1.0,
-      "median_delay_steps": 1
+      "median_delay_steps": 0,
+      "iforest_hit_rate": 1.0
     },
     {
       "scenario": "drift",
-      "precision": 0.8,
-      "recall": 1.0,
-      "median_delay_steps": 26
+      "precision": 0.67,
+      "recall": 0.33,
+      "median_delay_steps": null,
+      "iforest_hit_rate": 0.0
     }
   ],
-  "false_alarms_per_week": 1.4,
+  "false_alarms_per_week": 1.25,
+  "confirmed_high": 462,
+  "confirmed_total": 543,
+  "genuine_high": 0,
+  "genuine_total": 216,
   "ablation": [
     {
       "variant": "median_baseline",
@@ -42,40 +51,52 @@
         {"scenario": "overflow", "recall": 1.0},
         {"scenario": "drift", "recall": 0.0}
       ],
-      "false_alarms": 138
+      "false_alarms": 139
     },
     {
       "variant": "gbr_baseline",
       "scenarios": [
-        {"scenario": "phantom_load", "recall": 0.95},
+        {"scenario": "phantom_load", "recall": 0.85},
         {"scenario": "night_leak", "recall": 1.0},
         {"scenario": "empty_but_powered", "recall": 1.0},
         {"scenario": "overflow", "recall": 1.0},
         {"scenario": "drift", "recall": 0.0}
       ],
-      "false_alarms": 6
+      "false_alarms": 8
     },
     {
       "variant": "gbr_plus_iforest",
       "scenarios": [
-        {"scenario": "phantom_load", "recall": 0.95},
+        {"scenario": "phantom_load", "recall": 0.85},
         {"scenario": "night_leak", "recall": 1.0},
         {"scenario": "empty_but_powered", "recall": 1.0},
         {"scenario": "overflow", "recall": 1.0},
         {"scenario": "drift", "recall": 0.0}
       ],
-      "false_alarms": 6
+      "false_alarms": 8
     },
     {
       "variant": "gbr_plus_iforest_plus_cusum",
       "scenarios": [
-        {"scenario": "phantom_load", "recall": 0.95},
+        {"scenario": "phantom_load", "recall": 0.85},
         {"scenario": "night_leak", "recall": 1.0},
         {"scenario": "empty_but_powered", "recall": 1.0},
         {"scenario": "overflow", "recall": 1.0},
-        {"scenario": "drift", "recall": 0.5}
+        {"scenario": "drift", "recall": 0.33}
       ],
-      "false_alarms": 11
+      "false_alarms": 10
     }
-  ]
+  ],
+  "drift_trace": {
+    "zone_id": "C1A",
+    "metric": "energy",
+    "k": 0.5,
+    "h": 5.0,
+    "days": [
+      {"date": "2026-11-03", "daily_residual_z": -0.08, "S": 1.33, "alarm": false},
+      {"date": "2026-11-04", "daily_residual_z": 1.88, "S": 2.70, "alarm": false},
+      {"date": "2026-11-05", "daily_residual_z": 1.10, "S": 3.31, "alarm": false},
+      {"date": "2026-11-06", "daily_residual_z": 2.90, "S": 0.0, "alarm": true}
+    ]
+  }
 }

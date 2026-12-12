@@ -4,7 +4,7 @@ Everything that crosses a folder boundary is defined here. **Change this file on
 `contract-change` PR approved by both other teammates.** Examples of every shape live in
 `contracts/fixtures/`, and `make check` verifies them.
 
-Version: `1.5` (bump the minor number on every contract change and note it at the bottom).
+Version: `1.6` (bump the minor number on every contract change and note it at the bottom).
 
 ---
 
@@ -156,15 +156,15 @@ All JSON. Fixture file for each response in brackets.
 | GET | `/api/recommendations` | Open recommendations with savings [`recommendations.json`] |
 | GET | `/api/assumptions` | Assumption table [`assumptions.json`] |
 | GET | `/api/summary` | Console KPI strip and floor-plan heat [`summary.json`] |
-| GET | `/api/analytics/scorecard` | Detector evaluation per scenario + 4-variant `ablation` table [`scorecard.json`] |
+| GET | `/api/analytics/scorecard` | Detector evaluation per scenario (`iforest_hit_rate`), `confirmed_high`/`confirmed_total`, `genuine_high`/`genuine_total`, `drift_trace`, + 4-variant `ablation` table (all keys passed through) [`scorecard.json`] |
 | GET | `/api/analytics/montecarlo` | 1,000-semester results for 3 policies + `top_incidents` with P10/P50/P90 [`montecarlo.json`] |
-| GET | `/api/analytics/rl` | Learning curve and baselines [`rl.json`] |
+| GET | `/api/analytics/rl` | Learning curve and held-out baselines (`avg_reward`, `avg_inr_saved`, `avg_points`; all keys passed through) [`rl.json`] |
 | GET | `/api/model-card` | Baseline accuracy (CV(RMSE), NMBE per zone) and detector settings [`model_card.json`] |
 | GET | `/api/ghost/{night_id}` | AI warden's recorded path for a night [`ghost_level5_seed42.json`] |
 | POST | `/api/sessions` body `{"level_id":"level1"}` or `{"seed":42}`, plus `"mode":"rookie"|"assisted"|"ghost"`, `"player":"name"` | `{"session_id","night"}` [`session_created.json`] |
 | GET | `/api/join` | `{"url": "http://192.168.x.x:8000/", "qr_svg": "<svg ...>"}` for phones on the hotspot [`join.json`] |
 | GET | `/api/leaderboard?night_id=` | `[{"player","points","inr_saved","mode"}]` [`leaderboard.json`] |
-| GET | `/api/results/comparison?night_id=level1` | Night waste/savings comparison: nobody on duty, rookie human, assisted human, AI warden [`results_comparison.json`] |
+| GET | `/api/results/comparison?night_id=level1` | Exact-night headless comparison on real `World` (`nobody`, random `rookie`, `greedy` rule, trained Q-learning `ai_warden` via `rl_qtable.json`, cached per `night_id`) + player's recorded run from `decisions`; every entry has `source`: `"computed"` or `"recorded"` [`results_comparison.json`] |
 | GET | `/api/results/detection` | Merged detector scorecard (`scenarios`, `false_alarms_per_week`) + `model_card` `per_zone` accuracy [`results_detection.json`] |
 | GET | `/api/forecast?zone_id=&metric=` | Next-24h expected usage + P10–P90 band per zone × metric (96 × 15-min steps, optional filters) [`forecast.json`] |
 
@@ -219,3 +219,4 @@ Server → client: `{"type":"feed", ...}` [`ws_feed.json`] and `{"type":"zone_up
 - 1.3 — `savings_range(anomaly, n=10000, seed=42)` reads assumptions from `school.yaml`; `data_engine/out/` adds `anomalies.json` and `assumptions.json`.
 - 1.4 — `anomalies.json` switches from per-interval rows to incidents (`start`, `end`, `n_intervals`, `actual_total`, `expected_total`, `excess`, `robust_z_max`); `scorecard.json` adds 4-variant `ablation`; `/api/analytics/montecarlo` adds `top_incidents` (P10/P50/P90).
 - 1.5 — 24-hour forecast endpoint `GET /api/forecast?zone_id=&metric=` backed by `data_engine/out/forecast.json` (`fixtures/forecast.json`).
+- 1.6 — `/api/results/comparison?night_id=` runs real headless `World` policies (trained Q-learning from `rl_qtable.json`, random rookie, greedy rule; cached per `night_id`) + recorded player run with `source` `"computed"`/`"recorded"`; `/api/analytics/scorecard` and `/api/analytics/rl` pass through all keys (`iforest_hit_rate`, `confirmed_high`/`total`, `genuine_high`/`total`, `drift_trace`, `avg_inr_saved`, `avg_points`).

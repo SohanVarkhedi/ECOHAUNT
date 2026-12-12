@@ -381,31 +381,38 @@ def get_warden_savings_total(db_path: Path = DB_PATH) -> float:
 
 def get_best_session_run(
     night_id: str,
-    mode: str,
+    mode: str | None = None,
     db_path: Path | None = None,
 ) -> dict[str, Any] | None:
-    """Return the best recorded session run (points, kwh_saved, l_saved, inr_saved) for night_id x mode."""
+    """Return the best recorded session run (points, kwh_saved, l_saved, inr_saved) for night_id (and optional mode)."""
     path = db_path or DB_PATH
     if not Path(path).exists():
         return None
+    if mode is not None:
+        where = "WHERE night_id = ? AND mode = ?"
+        params: tuple[Any, ...] = (night_id, mode)
+    else:
+        where = "WHERE night_id = ?"
+        params = (night_id,)
     sql = (
-        "SELECT session_id, player, "
+        "SELECT session_id, player, mode, "
         "ROUND(SUM(points), 2) AS points, "
         "ROUND(SUM(kwh_saved), 2) AS kwh_saved, "
         "ROUND(SUM(l_saved), 1) AS l_saved, "
         "ROUND(SUM(inr_saved), 2) AS inr_saved "
         "FROM decisions "
-        "WHERE night_id = ? AND mode = ? "
-        "GROUP BY session_id, player "
+        f"{where} "
+        "GROUP BY session_id, player, mode "
         "ORDER BY points DESC, inr_saved DESC LIMIT 1"
     )
     with _connect(path) as con:
-        row = con.execute(sql, (night_id, mode)).fetchone()
+        row = con.execute(sql, params).fetchone()
     if not row:
         return None
     return {
         "session_id": row["session_id"],
         "player": row["player"],
+        "mode": row["mode"],
         "points": float(row["points"]),
         "kwh_saved": float(row["kwh_saved"]),
         "l_saved": float(row["l_saved"]),

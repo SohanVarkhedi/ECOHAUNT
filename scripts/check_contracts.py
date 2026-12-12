@@ -32,7 +32,7 @@ REQUIRED = {
     "recommendations.json": ["rec_id", "zone_id", "label", "title", "detail", "observed_excess", "estimated_annual", "assumptions"],
     "assumptions.json": ["key", "label", "value", "unit", "basis"],
     "summary.json": ["as_of", "kpis", "zones", "priority"],
-    "scorecard.json": ["scenarios", "false_alarms_per_week", "ablation"],
+    "scorecard.json": ["scenarios", "false_alarms_per_week", "confirmed_high", "confirmed_total", "genuine_high", "genuine_total", "ablation", "drift_trace"],
     "montecarlo.json": ["runs", "policies", "p_ai_beats_status_quo"],
     "rl.json": ["algorithm", "episodes", "learning_curve", "baselines"],
     "ghost_level5_seed42.json": ["night_id", "path", "actions", "score"],

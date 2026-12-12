@@ -90,10 +90,14 @@
   .toast.show { opacity: 1; }
 
   /* External Integration HUD metrics (populated via GameAPI.setHUD) */
+  .demo-only { display: none; }
+  body.demo-mode .demo-only { display: block; }
+  body.demo-mode .meter-row.demo-only { display: flex; }
+  body.demo-mode span.demo-only { display: inline; }
   .api-hud-row {
-    display: none; align-items: center; justify-content: space-between; gap: 8px;
-    margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.1);
-    font-size: 11px; font-weight: 700; color: #e2e8f0; font-variant-numeric: tabular-nums;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-top: 2px; padding-top: 6px; padding-bottom: 4px; border-top: 1px solid rgba(255,255,255,0.1);
+    font-size: 11.5px; font-weight: 700; color: #e2e8f0; font-variant-numeric: tabular-nums;
   }
   .api-time { color: #7dd3fc; }
   .api-inr  { color: #fca5a5; }
@@ -115,7 +119,7 @@
   .act-hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
   .act-title { font-size: 14px; font-weight: 700; color: #f8fafc; }
   .act-meta { font-size: 11px; color: #94a3b8; margin-top: 2px; }
-  .act-state { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+  .act-state { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.18); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
   .act-state.on  { background: rgba(245, 158, 11, 0.25); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
   .act-state.off { background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.42); }
   .act-btns { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
@@ -143,19 +147,19 @@
     <span class="hud-brand">Greenfield School · Night Warden</span>
     <span class="zone-pill" id="zonePill">Main Entrance Foyer</span>
   </div>
-  <div class="meter-row">
+  <div class="meter-row demo-only" id="demoMeterRow">
     <span class="kw-val" id="kwVal">0.00 kW</span>
     <span class="kw-target" id="kwTarget">Target Night: 0.00 kW</span>
   </div>
-  <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
-  <div class="hud-sub">
-    <span id="wasteLeft">Waste Left: 0</span>
-    <span id="fovBadge">RPG FOV</span>
-  </div>
+  <div class="bar-bg demo-only" id="demoBarBg"><div class="bar-fill" id="barFill"></div></div>
   <div class="api-hud-row" id="apiHudRow">
-    <span class="api-time" id="hudTime">--:--</span>
-    <span class="api-inr" id="hudInr">₹0 wasted</span>
-    <span class="api-scr" id="hudScore">Score: 0</span>
+    <span class="api-time" id="hudTime">–</span>
+    <span class="api-inr" id="hudInr">₹– wasted</span>
+    <span class="api-scr" id="hudScore">Score: –</span>
+  </div>
+  <div class="hud-sub">
+    <span class="demo-only" id="wasteLeft">Waste Left: 0</span>
+    <span id="fovBadge">RPG FOV</span>
   </div>
 </div>
 
@@ -215,6 +219,8 @@
 <script src="js/hooks.js"></script>
 <script>
 const GameAPI = window.GameAPI;
+const IS_DEMO = new URLSearchParams(window.location.search).get('demo') === '1';
+if (IS_DEMO && document.body) document.body.classList.add('demo-mode');
 const WORLD_W = 3680, WORLD_H = 2336;
 const CY_X0 = 1248, CY_Y0 = 872, CY_W = 1152, CY_H = 768;
 const ST_W_X0 = 1236, ST_E_X0 = 2336, ST_W = 76, ST_Y0 = 1158, ST_Y1 = 1354;
@@ -257,6 +263,14 @@ const DEVICES = [
   { device_id: 'PUMP-PUMP-1',     code: 'PUMP-PUMP-1',     roomId: 'PUMP',  room: 'Pump Room',    name: 'Booster Motor Pump',           kw: 2.20, on: true, essential: false, x: 2572, y: 344,  r: 92,  kind: 'motor' },
   { device_id: 'PUMP-TANK-1',     code: 'PUMP-TANK-1',     roomId: 'PUMP',  room: 'Pump Room',    name: 'Overhead Tank Inlet Valve',    kw: 0.30, on: true, essential: false, x: 2254, y: 364,  r: 92,  kind: 'tank' },
 ];
+if (!IS_DEMO) {
+  // Normal mode waits for the backend's first tick via GameAPI rather than built-in defaults.
+  for (const d of DEVICES) {
+    d.on = null;
+    d.kw = null;
+    d.essential = null;
+  }
+}
 const HAL_LAMPS = [[1188, 1068], [1188, 1510], [2460, 1068], [2460, 1510]];
 const HAL_LOCKERS_W = [[964, 1096], [964, 1564]];
 const HAL_LOCKERS_E = [[2684, 1214], [2684, 1446]];
@@ -459,23 +473,6 @@ function showToast(msg, isWarn = false) {
   toastTimer = setTimeout(() => { el.className = 'toast'; }, 2400);
 }
 
-function toggleDevice(d) {
-  if (d.essential) {
-    showToast(`Essential 24/7 Load: Keep ${d.name} (${d.kw.toFixed(2)} kW) ON!`, true);
-    playTone(220, 0.16, 'sawtooth', 0.05, 160);
-    return;
-  }
-  d.on = !d.on;
-  if (!d.on) {
-    showToast(`Shut down ${d.name} (-${d.kw.toFixed(2)} kW saved)`);
-    playTone(540, 0.11, 'triangle', 0.06, 780);
-  } else {
-    showToast(`Turned ON ${d.name} (+${d.kw.toFixed(2)} kW)`, true);
-    playTone(420, 0.10, 'triangle', 0.05, 310);
-  }
-  updateHud();
-}
-
 function tryInteract() {
   if (GameAPI._isModalOpen()) return;
   const d = getNearestDevice();
@@ -498,19 +495,21 @@ function setDeviceStateById(deviceId, isOn) {
 }
 
 function updateHud() {
-  let curKw = 0, targetKw = 0, wasteLeft = 0, initKw = 0;
-  for (const d of DEVICES) {
-    initKw += d.kw;
-    if (d.essential) targetKw += d.kw;
-    if (d.on) curKw += d.kw;
-    if (!d.essential && d.on && d.kw > 0) wasteLeft++;
+  if (IS_DEMO) {
+    let curKw = 0, targetKw = 0, wasteLeft = 0, initKw = 0;
+    for (const d of DEVICES) {
+      initKw += d.kw || 0;
+      if (d.essential) targetKw += d.kw || 0;
+      if (d.on) curKw += d.kw || 0;
+      if (!d.essential && d.on && (d.kw || 0) > 0) wasteLeft++;
+    }
+    const kwEl = document.getElementById('kwVal');
+    kwEl.textContent = `${curKw.toFixed(2)} kW`;
+    kwEl.className = 'kw-val' + (wasteLeft === 0 ? ' ok' : '');
+    document.getElementById('kwTarget').textContent = `Target Night: ${targetKw.toFixed(2)} kW`;
+    document.getElementById('wasteLeft').textContent = wasteLeft === 0 ? 'ALL WASTE CLEARED!' : `Waste Left: ${wasteLeft} devices`;
+    document.getElementById('barFill').style.width = `${Math.max(4, Math.min(100, (curKw / Math.max(0.1, initKw)) * 100))}%`;
   }
-  const kwEl = document.getElementById('kwVal');
-  kwEl.textContent = `${curKw.toFixed(2)} kW`;
-  kwEl.className = 'kw-val' + (wasteLeft === 0 ? ' ok' : '');
-  document.getElementById('kwTarget').textContent = `Target Night: ${targetKw.toFixed(2)} kW`;
-  document.getElementById('wasteLeft').textContent = wasteLeft === 0 ? 'ALL WASTE CLEARED!' : `Waste Left: ${wasteLeft} devices`;
-  document.getElementById('barFill').style.width = `${Math.max(4, Math.min(100, (curKw / Math.max(0.1, initKw)) * 100))}%`;
   document.getElementById('zonePill').textContent = state.zone;
   document.getElementById('fovBadge').textContent = state.overview ? 'Full Campus Map' : 'Locked RPG FOV';
 
@@ -529,14 +528,28 @@ function renderDrawer() {
     const list = grp.items;
     const al = alerts[grp.roomId] || 'none';
     const alBadge = al === 'critical' ? ' · CRIT' : (al === 'warning' ? ' · WARN' : '');
-    const w = list.filter(d => !d.essential && d.on && d.kw > 0).length;
-    html += `<div class="room-grp"><div class="room-hdr"><span>${room} (${grp.roomId})${alBadge}</span><span>${w === 0 ? '✓ Clean' : w + ' left'}</span></div>`;
-    for (const d of list) {
-      const cls = d.essential ? 'dev-item' : (d.on && d.kw > 0 ? 'dev-item waste' : 'dev-item done');
-      const tag = d.essential ? `<span class="dev-tag tag-ess">KEEP ${d.kw.toFixed(2)}kW</span>`
-                : (d.on && d.kw > 0 ? `<span class="dev-tag tag-on">ON ${d.kw.toFixed(2)}kW</span>`
-                                    : `<span class="dev-tag tag-off">OFF</span>`);
-      html += `<div class="${cls}"><span>${d.name} <small style="opacity:.6">(${d.device_id})</small></span>${tag}</div>`;
+    if (IS_DEMO) {
+      const w = list.filter(d => !d.essential && d.on && (d.kw || 0) > 0).length;
+      html += `<div class="room-grp"><div class="room-hdr"><span>${room} (${grp.roomId})${alBadge}</span><span>${w === 0 ? '✓ Clean' : w + ' left'}</span></div>`;
+      for (const d of list) {
+        const cls = d.essential ? 'dev-item' : (d.on && (d.kw || 0) > 0 ? 'dev-item waste' : 'dev-item done');
+        const tag = d.essential ? `<span class="dev-tag tag-ess">KEEP ${d.kw.toFixed(2)}kW</span>`
+                  : (d.on && (d.kw || 0) > 0 ? `<span class="dev-tag tag-on">ON ${d.kw.toFixed(2)}kW</span>`
+                                             : `<span class="dev-tag tag-off">OFF</span>`);
+        html += `<div class="${cls}"><span>${d.name} <small style="opacity:.6">(${d.device_id})</small></span>${tag}</div>`;
+      }
+    } else {
+      const known = list.filter(d => d.on !== null).length;
+      const onCnt = list.filter(d => d.on === true).length;
+      const roomStatus = known === 0 ? 'Waiting…' : `${onCnt}/${list.length} ON`;
+      html += `<div class="room-grp"><div class="room-hdr"><span>${room} (${grp.roomId})${alBadge}</span><span>${roomStatus}</span></div>`;
+      for (const d of list) {
+        const cls = d.on === true ? 'dev-item waste' : (d.on === false ? 'dev-item done' : 'dev-item');
+        const tag = d.on === true ? '<span class="dev-tag tag-on">ON</span>'
+                  : (d.on === false ? '<span class="dev-tag tag-off">OFF</span>'
+                                    : '<span class="dev-tag tag-ess">WAIT</span>');
+        html += `<div class="${cls}"><span>${d.name} <small style="opacity:.6">(${d.device_id})</small></span>${tag}</div>`;
+      }
     }
     html += `</div>`;
   }
@@ -670,7 +683,12 @@ function update(dt) {
   const near = getNearestDevice();
   const pb = document.getElementById('promptBar');
   if (near) {
-    pb.innerHTML = `Press <b>E / Space</b> for menu: <b>${near.name}</b> [${near.device_id}] (${near.on ? 'ON' : 'OFF'} · ${near.kw.toFixed(2)} kW)`;
+    if (IS_DEMO) {
+      pb.innerHTML = `Press <b>E / Space</b> for menu: <b>${near.name}</b> [${near.device_id}] (${near.on ? 'ON' : 'OFF'} · ${near.kw.toFixed(2)} kW)`;
+    } else {
+      const stTxt = near.on === null ? 'Waiting…' : (near.on ? 'ON' : 'OFF');
+      pb.innerHTML = `Press <b>E / Space</b> for menu: <b>${near.name}</b> [${near.device_id}] (${stTxt})`;
+    }
   } else {
     pb.innerHTML = `<b>WASD / Arrows</b> Walk · <b>Shift</b> Run · <b>E / Space</b> Device Menu · <b>M</b> Full Campus View · <b>Tab</b> Audit List`;
   }
@@ -808,13 +826,13 @@ function render(nowSec) {
       const aw = Math.round(38 * s), ah = Math.round(14 * s);
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(ax - aw * 0.5 - 1, ay - 1, aw + 2, ah + 2);
-      ctx.fillStyle = d.on ? '#e2e8f0' : '#94a3b8';
+      ctx.fillStyle = d.on === true ? '#e2e8f0' : '#94a3b8';
       ctx.fillRect(ax - aw * 0.5, ay, aw, ah);
       ctx.fillStyle = '#475569';
       ctx.fillRect(ax - aw * 0.42, ay + ah * 0.65, aw * 0.84, Math.max(1.5, 2.5 * s));
-      ctx.fillStyle = d.on ? '#4ade80' : '#ef4444';
+      ctx.fillStyle = d.on === true ? '#4ade80' : (d.on === false ? '#ef4444' : '#475569');
       ctx.fillRect(ax + aw * 0.30, ay + 3 * s, Math.max(2, 3 * s), Math.max(2, 3 * s));
-      if (d.on) {
+      if (d.on === true) {
         const wisp = ((nowSec * 24) % 18) * s;
         ctx.strokeStyle = `rgba(125, 211, 252, ${(0.55 - wisp / (32 * s)).toFixed(2)})`;
         ctx.lineWidth = Math.max(1, 1.5 * s);
@@ -830,9 +848,9 @@ function render(nowSec) {
       const sw = Math.round(64 * s), sh = Math.round(28 * s);
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(sx - sw * 0.5 - 2, sy - 2, sw + 4, sh + 4);
-      ctx.fillStyle = d.on ? '#38bdf8' : '#1e293b';
+      ctx.fillStyle = d.on === true ? '#38bdf8' : '#1e293b';
       ctx.fillRect(sx - sw * 0.5, sy, sw, sh);
-      if (d.on) {
+      if (d.on === true) {
         ctx.fillStyle = '#e0f2fe';
         ctx.fillRect(sx - sw * 0.4, sy + 5 * s, sw * 0.55, Math.max(2, 3 * s));
         ctx.fillRect(sx - sw * 0.4, sy + 12 * s, sw * 0.35, Math.max(2, 2.5 * s));
@@ -844,21 +862,21 @@ function render(nowSec) {
       ctx.fillRect(gx - gw * 0.5 - 1, gy - 1, gw + 2, gh + 2);
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(gx - gw * 0.5, gy, gw, gh);
-      ctx.fillStyle = d.on ? '#f97316' : '#64748b';
+      ctx.fillStyle = d.on === true ? '#f97316' : (d.on === false ? '#64748b' : '#475569');
       ctx.fillRect(gx - 2 * s, gy + gh * 0.65, Math.max(2, 4 * s), Math.max(2, 4 * s));
     } else if (d.kind === 'cistern' || d.kind === 'tank') {
       const ix = Math.round(cx + d.x * s), iy = Math.round(cy + (d.y - 26) * s);
-      ctx.fillStyle = d.on ? '#38bdf8' : '#ef4444';
+      ctx.fillStyle = d.on === true ? '#38bdf8' : (d.on === false ? '#ef4444' : '#475569');
       ctx.beginPath();
       ctx.arc(ix, iy, Math.max(2.5, 4 * s), 0, Math.PI * 2);
       ctx.fill();
     } else if (d.kind === 'fridge' || d.kind === 'cooler' || d.kind === 'micro') {
       const bx = Math.round(cx + d.x * s), by = Math.round(cy + (d.y - 24) * s);
-      ctx.fillStyle = d.on ? '#4ade80' : '#ef4444';
+      ctx.fillStyle = d.on === true ? '#4ade80' : (d.on === false ? '#ef4444' : '#475569');
       ctx.fillRect(bx, by, Math.max(2, 3.5 * s), Math.max(2, 3.5 * s));
     }
 
-    if (!d.on) continue;
+    if (d.on !== true) continue;
     if (d.kind === 'fan') {
       // Rotating ceiling fan shadow on classroom floor
       const fx = cx + d.fx * s, fy = cy + d.fy * s;
@@ -925,7 +943,7 @@ function render(nowSec) {
         const im = IMGS[p.src];
         if (!im) return;
         let vib = 0;
-        if (p.vibDev && devMap[p.vibDev] && devMap[p.vibDev].on) {
+        if (p.vibDev && devMap[p.vibDev] && devMap[p.vibDev].on === true) {
           vib = Math.sin(nowSec * 65) * 1.4;
         }
         const dw = Math.round((p.w || im.width) * s);
@@ -1118,9 +1136,9 @@ function render(nowSec) {
     if (drawCourtyardLampOn(idx)) drawGlow(l.x, l.y - 52, 84, 'rgba(255, 216, 136, 0.22)');
   });
 
-  // Active room device glows & subtle waste beacons
+  // Active room device glows (driven by GameAPI device state)
   for (const d of DEVICES) {
-    if (!d.on) continue;
+    if (d.on !== true) continue;
     if (d.kind === 'audi_spot') {
       drawGlow(3046, 680, 150, 'rgba(255, 232, 165, 0.28)');
       drawGlow(3354, 680, 150, 'rgba(255, 232, 165, 0.28)');
@@ -1191,7 +1209,12 @@ function render(nowSec) {
   const near = getNearestDevice();
   if (near) {
     const pulse = 0.5 + 0.5 * Math.sin(nowSec * 6);
-    ctx.strokeStyle = near.essential ? `rgba(56, 189, 248, ${0.55 + 0.35 * pulse})` : `rgba(251, 191, 36, ${0.65 + 0.35 * pulse})`;
+    const ringCol = IS_DEMO
+      ? (near.essential ? `rgba(56, 189, 248, ${0.55 + 0.35 * pulse})` : `rgba(251, 191, 36, ${0.65 + 0.35 * pulse})`)
+      : (near.on === true ? `rgba(251, 191, 36, ${0.65 + 0.35 * pulse})`
+        : (near.on === false ? `rgba(74, 222, 128, ${0.55 + 0.35 * pulse})`
+          : `rgba(148, 163, 184, ${0.55 + 0.30 * pulse})`));
+    ctx.strokeStyle = ringCol;
     ctx.lineWidth = Math.max(2, 2.5 * s);
     ctx.beginPath();
     ctx.arc(cx + near.x * s, cy + near.y * s, (18 + 4 * pulse) * s, 0, Math.PI * 2);

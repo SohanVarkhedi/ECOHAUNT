@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  const IS_DEMO = new URLSearchParams(window.location.search).get('demo') === '1';
+  const inrFmt = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
   const actionCallbacks = [];
   const state = {
     engine: null,
@@ -17,18 +19,31 @@
     return document.getElementById(id);
   }
 
+  function formatInr(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return String(val);
+    return (n < 0 ? '−₹' : '₹') + inrFmt.format(Math.abs(Math.round(n)));
+  }
+
   function applyHudDom() {
     const hudRow = el('apiHudRow');
     if (!hudRow) return;
     const { time, inrWasted, score } = state.hud;
     const hasAny = time !== null || inrWasted !== null || score !== null;
-    hudRow.style.display = hasAny ? 'flex' : 'none';
-    if (time !== null && el('hudTime')) el('hudTime').textContent = String(time);
-    if (inrWasted !== null && el('hudInr')) {
-      const n = Number(inrWasted);
-      el('hudInr').textContent = Number.isFinite(n) ? `₹${Math.round(n)} wasted` : String(inrWasted);
+    hudRow.style.display = (hasAny || !IS_DEMO) ? 'flex' : 'none';
+    if (el('hudTime')) {
+      el('hudTime').textContent = (time !== null && time !== '') ? String(time) : '–';
     }
-    if (score !== null && el('hudScore')) el('hudScore').textContent = `Score: ${score}`;
+    if (el('hudInr')) {
+      el('hudInr').textContent = (inrWasted !== null && inrWasted !== undefined)
+        ? `${formatInr(inrWasted)} wasted`
+        : '₹– wasted';
+    }
+    if (el('hudScore')) {
+      el('hudScore').textContent = (score !== null && score !== undefined)
+        ? `Score: ${score}`
+        : 'Score: –';
+    }
   }
 
   function openActionMenu(device) {
@@ -40,8 +55,13 @@
     el('actDevId').textContent = device.device_id || device.code;
     el('actRoomId').textContent = device.roomId || device.room || '';
     const stEl = el('actDevState');
-    stEl.textContent = device.on ? 'ON' : 'OFF';
-    stEl.className = 'act-state ' + (device.on ? 'on' : 'off');
+    if (device.on === null || device.on === undefined) {
+      stEl.textContent = 'WAIT';
+      stEl.className = 'act-state';
+    } else {
+      stEl.textContent = device.on ? 'ON' : 'OFF';
+      stEl.className = 'act-state ' + (device.on ? 'on' : 'off');
+    }
     wrap.classList.add('open');
   }
 
@@ -66,17 +86,7 @@
         }
       }
     } else {
-      // Standalone visual fallback when no external controller is attached
-      if (action === 'switch_off') {
-        GameAPI.setDeviceState(deviceId, false);
-        GameAPI.showMessage(`Switched off ${d.name} (${deviceId})`);
-      } else if (action === 'set_timer') {
-        GameAPI.showMessage(`Timer scheduled for ${d.name} (${deviceId})`);
-      } else if (action === 'report_maintenance') {
-        GameAPI.showMessage(`Maintenance ticket logged for ${d.name} (${deviceId})`);
-      } else if (action === 'leave_on') {
-        GameAPI.showMessage(`Left ${d.name} (${deviceId}) running`);
-      }
+      GameAPI.showMessage(`Waiting for backend session (${deviceId})`, true);
     }
   }
 
@@ -170,7 +180,7 @@
         GameAPI.showReport(state.pendingReport);
         state.pendingReport = null;
       }
-      if (new URLSearchParams(window.location.search).get('demo') === '1') {
+      if (IS_DEMO) {
         initDemoMode();
       }
     },

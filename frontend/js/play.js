@@ -36,6 +36,7 @@
     });
     $('#fs').addEventListener('click', () => { const g = $('#gamebox'); (g.requestFullscreen || g.webkitRequestFullscreen || (() => {})).call(g); });
     $('#again').addEventListener('click', restart);
+    $('#gamebox').addEventListener('click', focusGame);
     S.hasGame = await gameExists();
     if (S.hasGame) {
       const f = $('#game');
@@ -60,8 +61,15 @@
   function hidePlaceholder() {
     const p = $('#placeholder');
     if (!p || p.hidden) return;
-    if (window.gsap && !GC.reduced) gsap.to(p, { opacity: 0, duration: 0.6, onComplete: () => (p.hidden = true) });
-    else p.hidden = true;
+    const done = () => { p.hidden = true; p.style.display = 'none'; focusGame(); };
+    if (window.gsap && !GC.reduced) gsap.to(p, { opacity: 0, duration: 0.6, onComplete: done });
+    else done();
+  }
+  function focusGame() {
+    const f = $('#game');
+    if (!f) return;
+    f.focus();
+    try { f.contentWindow.focus(); } catch (e) {}
   }
 
   /* ---------------- zones ---------------- */

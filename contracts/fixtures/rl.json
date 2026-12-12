@@ -89,16 +89,22 @@
   ],
   "baselines": [
     {
+      "policy": "q_learning",
+      "avg_reward": 2457.28,
+      "avg_inr_saved": 1408.62,
+      "avg_points": 2.25
+    },
+    {
       "policy": "random",
-      "avg_reward": -880
+      "avg_reward": 276.44,
+      "avg_inr_saved": 245.52,
+      "avg_points": 0.73
     },
     {
       "policy": "greedy_threshold",
-      "avg_reward": -310
-    },
-    {
-      "policy": "q_learning",
-      "avg_reward": -245
+      "avg_reward": 2436.76,
+      "avg_inr_saved": 1418.91,
+      "avg_points": 2.26
     }
   ]
 }

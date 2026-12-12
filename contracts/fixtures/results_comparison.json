@@ -5,7 +5,7 @@
     {
       "key": "nobody",
       "label": "Nobody on duty",
-      "source": "baseline",
+      "source": "computed",
       "inr_wasted": 50.59,
       "kwh_wasted": 6.93,
       "l_wasted": 0.0,
@@ -14,32 +14,42 @@
     },
     {
       "key": "rookie",
-      "label": "Rookie human",
-      "source": "simulated",
-      "inr_wasted": 25.3,
-      "kwh_wasted": 3.47,
+      "label": "Rookie (random)",
+      "source": "computed",
+      "inr_wasted": 50.59,
+      "kwh_wasted": 6.93,
       "l_wasted": 0.0,
-      "inr_saved": 25.29,
-      "points": 1.6
+      "inr_saved": 0.0,
+      "points": 1.0
+    },
+    {
+      "key": "greedy",
+      "label": "Greedy rule",
+      "source": "computed",
+      "inr_wasted": 8.43,
+      "kwh_wasted": 1.15,
+      "l_wasted": 0.0,
+      "inr_saved": 42.16,
+      "points": 2.0
     },
     {
       "key": "assisted",
-      "label": "Assisted human",
-      "source": "decisions",
-      "inr_wasted": 2.41,
-      "kwh_wasted": 0.33,
+      "label": "You",
+      "source": "recorded",
+      "inr_wasted": 1.21,
+      "kwh_wasted": 0.17,
       "l_wasted": 0.0,
-      "inr_saved": 48.18,
+      "inr_saved": 49.38,
       "points": 2.0
     },
     {
       "key": "ai_warden",
-      "label": "AI warden",
-      "source": "simulated",
-      "inr_wasted": 1.2,
-      "kwh_wasted": 0.16,
+      "label": "AI warden (Q-learning)",
+      "source": "computed",
+      "inr_wasted": 8.43,
+      "kwh_wasted": 1.15,
       "l_wasted": 0.0,
-      "inr_saved": 49.39,
+      "inr_saved": 42.16,
       "points": 2.0
     }
   ]

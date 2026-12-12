@@ -264,13 +264,16 @@
     if (cmp._source === 'none' || !cmp.rows.length) {
       $('#r-cmp').closest('.slate').querySelector('.chartbox').outerHTML = GC.emptyState();
     } else {
-      const labels = ['Rookie', 'You', 'AI warden'], vals = [rookie?.inr_saved ?? null, t.inr_saved ?? null, ai?.inr_saved ?? null];
+      const names = ['Rookie', 'You', 'AI warden'];
+      const vals = [rookie?.inr_saved ?? null, t.inr_saved ?? null, ai?.inr_saved ?? null];
+      const srcs = [rookie?.source || null, 'recorded', ai?.source || null];
+      const labels = names.map((n, i) => (srcs[i] ? `${n} (${srcs[i]})` : n));
       if (S.cmp) S.cmp.destroy();
       S.cmp = new Chart($('#r-cmp').getContext('2d'), {
         type: 'bar',
         data: { labels, datasets: [{ label: '₹ saved', data: vals, backgroundColor: [C().base, C().rule, C().ai], maxBarThickness: 70 }] },
         options: { layout: { padding: { top: 24 } }, scales: { y: { beginAtZero: true, ticks: { callback: (v) => '₹' + GC.fmt.num(v) } }, x: { grid: { display: false }, ticks: { font: { family: '"Hanken Grotesk",sans-serif', size: 14 }, color: C().text } } },
-          plugins: { tooltip: { callbacks: { label: (i) => ' ' + GC.fmt.inr(i.parsed.y) } } } },
+          plugins: { tooltip: { callbacks: { label: (i) => ` ${GC.fmt.inr(i.parsed.y)}${srcs[i.dataIndex] ? ' · ' + srcs[i.dataIndex] : ''}` } } } },
         plugins: [GC.barLabels((v) => GC.fmt.inr(v))],
       });
     }

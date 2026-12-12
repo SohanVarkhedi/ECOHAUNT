@@ -164,11 +164,17 @@
     }), { night_id: night, path: [], actions: [], score: { points: null, inr_saved: null } }),
 
     comparison: (night = 'seed42') => load('/api/results/comparison?night_id=' + night, (d) => {
-      let rows = d.runs || d.players || d.bars || d.comparison || d.entries;
+      // v1.6: {night_id, title, entries:[{key, label, source, inr_wasted, kwh_wasted, l_wasted, inr_saved, points}]}
+      // key is one of nobody/rookie/greedy/assisted/ai_warden; source is "computed" or "recorded".
+      let rows = d.entries || d.runs || d.players || d.bars || d.comparison;
       if (!rows) rows = Object.entries(d).filter(([, v]) => v && typeof v === 'object' && ('inr_saved' in v || 'points' in v)).map(([k, v]) => ({ who: k, ...v }));
-      rows = arr(rows).map((r) => ({ who: r.who || r.mode || r.name || r.key, points: num(r.points), inr_saved: num(r.inr_saved), source: r.source || null }));
-      return { night_id: d.night_id || night, rows };
-    }, { night_id: night, rows: [] }),
+      rows = arr(rows).map((r) => ({
+        who: r.key || r.who || r.mode || r.name, label: r.label || null, source: r.source || null,
+        points: num(r.points), inr_saved: num(r.inr_saved),
+        inr_wasted: num(r.inr_wasted), kwh_wasted: num(r.kwh_wasted), l_wasted: num(r.l_wasted),
+      }));
+      return { night_id: d.night_id || night, title: d.title || null, rows };
+    }, { night_id: night, title: null, rows: [] }),
 
     forecast: (zone, metric) => load('/api/forecast' + (zone ? `?zone_id=${zone}&metric=${metric || GC.ZONES[zone]?.metric || 'energy'}` : ''), (d) => ({
       as_of: d.as_of || null, horizon: num(d.horizon_hours, 24), basis: d.basis || '',

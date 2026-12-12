@@ -316,8 +316,15 @@
     ];
     $('#r-tiles').innerHTML = tiles.map(([k, v, c]) => `<div><span class="k">${k}</span><span class="v ${c}">${v}</span></div>`).join('');
     const items = m.items || [];
-    const fixed = items.filter((it) => it.result === 'fixed_right').length;
-    $('#r-faults').textContent = `This night had ${items.length} planted fault${items.length === 1 ? '' : 's'}; you fixed ${fixed}.`;
+    // a trap is a genuine (non-fault) event the right call was to leave alone: correct_leave/
+    // left_genuine (left on, correctly) or false_alarm (left on, but switched off anyway).
+    // everything else is a real fault (fixed_right/partial_fix/fixed_wrong/missed).
+    const TRAP = new Set(['correct_leave', 'left_genuine', 'false_alarm']);
+    const traps = items.filter((it) => TRAP.has(it.result));
+    const faults = items.filter((it) => !TRAP.has(it.result));
+    const fixed = faults.filter((it) => it.result === 'fixed_right').length;
+    const leftOn = traps.filter((it) => it.result === 'correct_leave' || it.result === 'left_genuine').length;
+    $('#r-faults').textContent = `This night had ${faults.length} fault${faults.length === 1 ? '' : 's'} and ${traps.length} trap${traps.length === 1 ? '' : 's'}. You fixed ${fixed} of ${faults.length} and left ${leftOn} of ${traps.length} on correctly.`;
     $('#r-items').innerHTML = (m.items || []).map((it) => {
       const r = RESULT[it.result] || [it.result, 'warn', 'review'];
       return `<li><span class="status ${r[1]}">${ICON[r[2]]}</span><div><b>${GC.esc(GC.ZONES[it.zone_id]?.name || it.zone_id)}</b><small>${GC.esc(r[0])}${it.label ? ' · ' + GC.esc(GC.LABELS[it.label]?.name || it.label) : ''}</small></div><span class="pts">${it.points > 0 ? '+' : ''}${GC.fmt.num(it.points, 1)}</span></li>`;

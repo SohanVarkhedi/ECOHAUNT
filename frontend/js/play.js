@@ -38,6 +38,7 @@
     $('#again').addEventListener('click', restart);
     $('#gamebox').addEventListener('click', focusGame);
     S.hasGame = await gameExists();
+    await loadLevels();
     if (S.hasGame) {
       const f = $('#game');
       f.addEventListener('load', () => setTimeout(() => hidePlaceholder(), 400), { once: true });
@@ -46,6 +47,69 @@
     } else {
       showEmptyGame();
     }
+  }
+
+  /* ---------------- night picker ---------------- */
+  function currentNightParams() {
+    const params = new URLSearchParams(location.search);
+    const seed = params.get('seed');
+    if (seed !== null && seed !== '' && Number.isFinite(Number(seed))) return { seed: Number(seed) };
+    return { level: params.get('level') || params.get('level_id') || 'level1' };
+  }
+  async function loadLevels() {
+    const lv = await GC.api.levels();
+    S.levels = lv.items;
+    const cur = currentNightParams();
+    const box = $('#np-levels');
+    box.innerHTML = S.levels.map((l) => `<button class="np-level" type="button" data-level="${l.level_id}" aria-pressed="${l.level_id === cur.level}"><b>Level ${l.n} · ${GC.esc(l.title)}</b>${l.faults != null ? `<span>${l.faults} fault${l.faults === 1 ? '' : 's'}</span>` : ''}</button>`).join('');
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('.np-level');
+      if (!b) return;
+      const l = S.levels.find((x) => x.level_id === b.dataset.level);
+      if (!l) return;
+      box.querySelectorAll('.np-level').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+      loadNight({ level: l.level_id }, l.title);
+    });
+    $('#np-random-btn').addEventListener('click', () => {
+      const raw = parseInt($('#np-seed').value, 10);
+      const seed = Number.isFinite(raw) ? raw : 42;
+      box.querySelectorAll('.np-level').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+      loadNight({ seed }, `Random night · seed ${seed}`);
+    });
+    const label = cur.seed != null
+      ? `Random night · seed ${cur.seed}`
+      : (S.levels.find((l) => l.level_id === cur.level)?.title || cur.level);
+    if (cur.seed != null) $('#np-seed').value = cur.seed;
+    $('#night-title').textContent = 'Tonight · ' + label;
+  }
+  function loadNight(extra, label) {
+    if (!S.hasGame) return;
+    const params = new URLSearchParams(location.search);
+    params.delete('level'); params.delete('level_id'); params.delete('seed');
+    Object.entries(extra).forEach(([k, v]) => params.set(k, v));
+    const qs = params.toString();
+    S.mode = 'idle'; S.feed = []; S.tonight = {}; S.zones = {}; S.userPicked = false;
+    $('#report').hidden = true;
+    $('#live-dot').classList.remove('on');
+    $('#mode-txt').textContent = 'Campus · latest night';
+    $('#night-title').textContent = 'Tonight · ' + label;
+    showPlaceholderAgain();
+    renderFeed();
+    drawTrend();
+    const f = $('#game');
+    f.src = 'game/index.html' + (qs ? '?' + qs : '');
+    setTimeout(() => { if (S.mode === 'idle') showEmptyGame(); }, READY_TIMEOUT_MS);
+    window.scrollTo({ top: 0, behavior: GC.reduced ? 'auto' : 'smooth' });
+  }
+  function showPlaceholderAgain() {
+    const p = $('#placeholder');
+    if (!p) return;
+    p.hidden = false;
+    p.style.display = '';
+    p.style.opacity = '';
+    $('#ph-title').textContent = 'Loading the night shift…';
+    $('#ph-text').textContent = 'Connecting to the game.';
+    $('#gamebox .fs').hidden = false;
   }
 
   async function gameExists() {
@@ -251,6 +315,9 @@
       [t.l_saved ? 'Water saved' : 'CO₂ avoided', t.l_saved ? `${GC.fmt.num(t.l_saved)} L` : `${GC.fmt.num(t.co2_kg_saved, 1)} kg`, ''],
     ];
     $('#r-tiles').innerHTML = tiles.map(([k, v, c]) => `<div><span class="k">${k}</span><span class="v ${c}">${v}</span></div>`).join('');
+    const items = m.items || [];
+    const fixed = items.filter((it) => it.result === 'fixed_right').length;
+    $('#r-faults').textContent = `This night had ${items.length} planted fault${items.length === 1 ? '' : 's'}; you fixed ${fixed}.`;
     $('#r-items').innerHTML = (m.items || []).map((it) => {
       const r = RESULT[it.result] || [it.result, 'warn', 'review'];
       return `<li><span class="status ${r[1]}">${ICON[r[2]]}</span><div><b>${GC.esc(GC.ZONES[it.zone_id]?.name || it.zone_id)}</b><small>${GC.esc(r[0])}${it.label ? ' · ' + GC.esc(GC.LABELS[it.label]?.name || it.label) : ''}</small></div><span class="pts">${it.points > 0 ? '+' : ''}${GC.fmt.num(it.points, 1)}</span></li>`;

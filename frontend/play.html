@@ -26,6 +26,14 @@
   </div>
 </section>
 
+<section class="night-picker wrap" id="night-picker" aria-label="Choose a night">
+  <div class="np-levels" id="np-levels"></div>
+  <div class="np-random">
+    <label for="np-seed">Random night<input type="number" id="np-seed" value="42" min="0" step="1" inputmode="numeric"></label>
+    <button class="btn btn-line" id="np-random-btn" type="button">Play</button>
+  </div>
+</section>
+
 <section class="play-grid" aria-label="Game and live dashboard">
   <div class="gamebox" id="gamebox">
     <iframe id="game" title="Night Warden game" allow="fullscreen" tabindex="0"></iframe>
@@ -41,6 +49,7 @@
 
   <aside class="side" aria-label="Live status">
     <div class="slate">
+      <h3 id="night-title" style="margin:0 0 8px">Tonight · –</h3>
       <div class="hud-state"><span class="mode"><span class="dot" id="live-dot"></span><span id="mode-txt">Campus · latest night</span></span><span id="d-src"></span></div>
       <div class="hudrow">
         <div><span class="k">Clock</span><span class="v" id="h-clock">–</span></div>
@@ -76,6 +85,7 @@
     <div><p class="label">06:00 · Dawn report</p><h2 id="r-title">Your shift, in numbers</h2><p class="lede" id="r-lede"></p></div>
   </div>
   <div class="tiles" id="r-tiles"></div>
+  <p class="sub" id="r-faults" style="margin:-4px 0 0"></p>
   <div class="report-grid">
     <div class="slate">
       <h3>What happened, event by event</h3>

@@ -109,6 +109,13 @@
       })),
     }), { items: [] }),
 
+    levels: () => load('/api/levels', (d) => ({
+      items: arr(d.levels || d).map((l) => ({
+        level_id: l.level_id, n: num(l.n), title: l.title || l.level_id, blurb: l.blurb || '', minutes: num(l.minutes),
+        faults: num(pick(l, 'n_faults', 'fault_count', 'faults', 'events_count')),
+      })),
+    }), { items: [] }),
+
     assumptions: () => load('/api/assumptions', (d) => ({
       items: arr(d.assumptions || d).map((a) => ({ key: a.key, label: a.label || a.key, value: a.value ?? (a.low != null ? `${a.low}–${a.high}` : ''), unit: a.unit || '', basis: a.basis || a.source || '' })),
     }), { items: [] }),
